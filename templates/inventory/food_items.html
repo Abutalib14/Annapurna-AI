@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+
+{% block title %}Food Catalog{% endblock %}
+{% block page_title %}Food Item Master Catalog{% endblock %}
+{% block page_subtitle %}Master list of all grocery, produce, dairy, and meat items managed{% endblock %}
+
+{% block topbar_actions %}
+<a href="{{ url_for('inventory.add_food_item') }}" class="btn btn-primary btn-sm">
+    <i class="fa-solid fa-plus"></i> Add New Food Item
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <div class="card-title">
+            <i class="fa-solid fa-utensils" style="color: var(--primary);"></i>
+            Catalog of Standard Ingredients ({{ items|length }} items)
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Item Name</th>
+                    <th>Category</th>
+                    <th>Unit</th>
+                    <th>Standard Price</th>
+                    <th>Minimum Stock</th>
+                    <th>Description</th>
+                    <th style="text-align: right;">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% if items %}
+                    {% for item in items %}
+                    <tr>
+                        <td><strong>{{ item.name }}</strong></td>
+                        <td>
+                            {% if item.category in ['Grains', 'Legumes'] %}
+                                <span class="badge badge-success">{{ item.category }}</span>
+                            {% elif item.category in ['Vegetables'] %}
+                                <span class="badge badge-info">{{ item.category }}</span>
+                            {% elif item.category in ['Protein', 'Dairy'] %}
+                                <span class="badge badge-warning">{{ item.category }}</span>
+                            {% elif item.category in ['Spices', 'Oil'] %}
+                                <span class="badge badge-danger">{{ item.category }}</span>
+                            {% else %}
+                                <span class="badge badge-secondary">{{ item.category }}</span>
+                            {% endif %}
+                        </td>
+                        <td><code>{{ item.unit }}</code></td>
+                        <td><strong>₹{{ "%.2f"|format(item.unit_price) }}</strong></td>
+                        <td>{{ item.minimum_stock }} {{ item.unit }}</td>
+                        <td style="color: var(--text-muted); font-size: 0.84rem;">{{ item.description or '-' }}</td>
+                        <td style="text-align: right;">
+                            <div style="display: inline-flex; gap: 6px;">
+                                <a href="{{ url_for('inventory.edit_food_item', item_id=item.id) }}" class="btn btn-outline btn-sm">
+                                    <i class="fa-solid fa-pen-to-square"></i> Edit
+                                </a>
+                                <form method="POST" action="{{ url_for('inventory.delete_food_item', item_id=item.id) }}" onsubmit="return confirm('Delete {{ item.name }}?');" style="display: inline;">
+                                    <button type="submit" class="btn btn-danger btn-sm">
+                                        <i class="fa-solid fa-trash"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                {% else %}
+                    <tr>
+                        <td colspan="7" style="text-align: center; padding: 32px; color: var(--text-muted);">
+                            No food items found in catalog.
+                        </td>
+                    </tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

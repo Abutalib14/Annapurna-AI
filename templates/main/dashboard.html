@@ -1,0 +1,589 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}{% if current_user.role == 'admin' %}Administrator Dashboard{% else %}Operational Dashboard{% endif %}{% endblock %}
+{% block page_subtitle %}Meal operations, inventory health, sales, and food recovery{% endblock %}
+
+{% block extra_head %}
+<style>
+    .admin-tools {
+        display: grid;
+        grid-template-columns: minmax(220px, 1fr) minmax(360px, 1.5fr);
+        gap: 24px;
+        align-items: center;
+        padding: 24px;
+        border: 1px solid rgba(255, 107, 53, .28);
+        border-left: 4px solid var(--primary);
+        border-radius: var(--radius-lg);
+        background: rgba(15, 35, 27, .88);
+        margin-bottom: 24px;
+    }
+    .admin-tools-kicker {
+        color: #FFB08D;
+        font-size: .72rem;
+        font-weight: 700;
+        letter-spacing: .14em;
+        text-transform: uppercase;
+    }
+    .admin-tools h2 { margin: 4px 0 6px; font-size: 1.3rem; }
+    .admin-tools p { color: var(--text-muted); font-size: .86rem; }
+    .admin-tools-summary { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 7px; }
+    .admin-tools-summary span {
+        padding: 5px 9px;
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        color: #E5F0EA;
+        font-size: .75rem;
+    }
+    .admin-tools-summary strong { color: #fff; }
+    .admin-tool-links { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    .admin-tool-link {
+        display: flex;
+        min-height: 76px;
+        align-items: center;
+        gap: 11px;
+        padding: 13px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-md);
+        background: rgba(255, 255, 255, .035);
+        color: #F8FAFC;
+        transition: border-color .2s, background .2s, transform .2s;
+    }
+    .admin-tool-link:hover { border-color: rgba(255, 107, 53, .65); background: rgba(255, 107, 53, .09); transform: translateY(-2px); }
+    .admin-tool-link i { color: #FF9466; font-size: 1.1rem; }
+    .admin-tool-link span { font-size: .82rem; font-weight: 600; }
+    .dashboard-filter-form {
+        display: grid;
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        gap: 14px;
+        align-items: end;
+    }
+    .dashboard-filter-form .form-group { margin: 0; min-width: 0; }
+    .dashboard-filter-form .form-actions { margin: 0; padding: 0; border: 0; }
+    .dashboard-filter-form .form-control:disabled { opacity: .48; cursor: not-allowed; }
+    .filter-context { color: var(--text-muted); font-size: .8rem; }
+    .filter-help { margin-top: 14px; color: var(--text-muted); font-size: .78rem; }
+    .filter-actions { display: flex; align-items: center; gap: 12px; }
+    .filter-reset { color: var(--text-muted); font-size: .82rem; }
+    .filter-reset:hover { color: #fff; }
+    .dashboard-chart-row,
+    .dashboard-ops-grid,
+    .dashboard-trend-grid { display: grid; gap: 24px; min-width: 0; }
+    .dashboard-chart-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .dashboard-ops-grid { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); margin-bottom: 24px; }
+    .dashboard-trend-grid { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
+    .dashboard-chart-row > *,
+    .dashboard-ops-grid > *,
+    .dashboard-trend-grid > * { min-width: 0; }
+    .chart-empty {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-content: center;
+        gap: 7px;
+        color: var(--text-muted);
+        text-align: center;
+        font-size: .84rem;
+        pointer-events: none;
+    }
+    .chart-empty i { color: #FF9466; font-size: 1.4rem; }
+    .stock-outlook { border-top: 3px solid var(--secondary); }
+    .stock-outlook-note { max-width: 860px; color: var(--text-muted); font-size: .82rem; }
+    .stock-outlook-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 18px 0; }
+    .stock-outlook-metric { padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--radius-md); background: rgba(255,255,255,.035); }
+    .stock-outlook-metric strong { display: block; color: #fff; font-size: 1.35rem; }
+    .stock-outlook-metric span { color: var(--text-muted); font-size: .76rem; }
+    .stock-outlook-table td { vertical-align: middle; }
+    .stock-status { display: inline-flex; padding: 4px 8px; border-radius: 999px; font-size: .72rem; font-weight: 700; white-space: nowrap; }
+    .stock-status.urgent { color: #FECACA; background: rgba(248,113,113,.16); }
+    .stock-status.restock { color: #FDE68A; background: rgba(251,191,36,.16); }
+    .stock-action-link { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+    .stock-outlook-empty { padding: 18px; border: 1px dashed var(--border); border-radius: var(--radius-md); color: var(--text-muted); font-size: .86rem; }
+    .stock-outlook-footnote { margin-top: 14px; color: var(--text-muted); font-size: .75rem; }
+    @media (max-width: 1100px) {
+        .dashboard-filter-form { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        .admin-tools { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 640px) {
+        .dashboard-filter-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .dashboard-chart-row,
+        .dashboard-ops-grid,
+        .dashboard-trend-grid { grid-template-columns: minmax(0, 1fr); }
+        .stock-outlook-summary { grid-template-columns: 1fr; }
+        .stock-outlook .card-header { align-items: flex-start; }
+        .admin-tools { padding: 18px; }
+        .admin-tool-links { grid-template-columns: 1fr; }
+        .admin-tool-link { min-height: 58px; }
+        .filter-actions { grid-column: 1 / -1; }
+    }
+</style>
+{% endblock %}
+
+{% block topbar_actions %}
+<a href="{{ url_for('sales.add_sale') }}" class="btn btn-primary btn-sm">
+    <i class="fa-solid fa-plus"></i> Record Sale
+</a>
+<a href="{{ url_for('inventory.add_inventory') }}" class="btn btn-secondary btn-sm">
+    <i class="fa-solid fa-box-archive"></i> Add Stock
+</a>
+<a href="{{ url_for('ai.forecast') }}" class="btn btn-outline btn-sm">
+    <i class="fa-solid fa-wand-magic-sparkles"></i> AI Forecast
+</a>
+{% endblock %}
+
+{% block content %}
+{% if current_user.role == 'admin' %}
+<section class="admin-tools" aria-labelledby="admin-tools-title">
+    <div>
+        <div class="admin-tools-kicker">Administrator workspace</div>
+        <h2 id="admin-tools-title">Manage the operation</h2>
+        <p>Access, audit activity, and tune meal-planning settings from one place.</p>
+        <div class="admin-tools-summary" aria-label="User account totals">
+            <span><strong>{{ total_users }}</strong> accounts</span>
+            {% for role, count in user_role_counts|dictsort %}
+            <span>{{ role|title }} <strong>{{ count }}</strong></span>
+            {% endfor %}
+        </div>
+    </div>
+    <nav class="admin-tool-links" aria-label="Administrator tools">
+        <a class="admin-tool-link" href="{{ url_for('meals.user_access') }}"><i class="fa-solid fa-users-gear"></i><span>User access</span></a>
+        <a class="admin-tool-link" href="{{ url_for('meals.audit') }}"><i class="fa-solid fa-clipboard-list"></i><span>Audit trail</span></a>
+        <a class="admin-tool-link" href="{{ url_for('meals.settings') }}"><i class="fa-solid fa-sliders"></i><span>Meal settings</span></a>
+    </nav>
+</section>
+{% endif %}
+
+<div class="card dashboard-filter-card">
+    <div class="card-header">
+        <div class="card-title"><i class="fa-solid fa-filter" style="color:var(--primary);"></i> Dashboard filters</div>
+        <div class="filter-context">Showing {{ range_label }} · {{ start_date }} – {{ end_date }}</div>
+    </div>
+    <form method="GET" class="dashboard-filter-form" id="dashboardFilters">
+        <div class="form-group">
+            <label class="form-label" for="range">Date range</label>
+            <select class="form-control" id="range" name="range">
+                <option value="today" {% if date_range == 'today' %}selected{% endif %}>Today</option>
+                <option value="7d" {% if date_range == '7d' %}selected{% endif %}>Last 7 days</option>
+                <option value="30d" {% if date_range == '30d' %}selected{% endif %}>Last 30 days</option>
+                <option value="90d" {% if date_range == '90d' %}selected{% endif %}>Last 90 days</option>
+                <option value="month" {% if date_range == 'month' %}selected{% endif %}>This month</option>
+                <option value="custom" {% if date_range == 'custom' %}selected{% endif %}>Custom range</option>
+            </select>
+        </div>
+        <div class="form-group"><label class="form-label" for="start_date">From</label><input class="form-control" type="date" id="start_date" name="start_date" value="{{ start_date }}" {% if date_range != 'custom' %}disabled{% else %}required{% endif %}></div>
+        <div class="form-group"><label class="form-label" for="end_date">To</label><input class="form-control" type="date" id="end_date" name="end_date" value="{{ end_date }}" {% if date_range != 'custom' %}disabled{% else %}required{% endif %}></div>
+        <div class="form-group">
+            <label class="form-label" for="meal_slot">Meal slot</label>
+            <select class="form-control" id="meal_slot" name="meal_slot">
+                <option value="">All slots</option>
+                <option value="breakfast" {% if meal_slot == 'breakfast' %}selected{% endif %}>Breakfast</option>
+                <option value="lunch" {% if meal_slot == 'lunch' %}selected{% endif %}>Lunch</option>
+                <option value="dinner" {% if meal_slot == 'dinner' %}selected{% endif %}>Dinner</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label class="form-label" for="day_type">Day type</label>
+            <select class="form-control" id="day_type" name="day_type">
+                <option value="">All days</option>
+                <option value="normal" {% if day_type == 'normal' %}selected{% endif %}>Normal</option>
+                <option value="exam" {% if day_type == 'exam' %}selected{% endif %}>Exam</option>
+                <option value="holiday" {% if day_type == 'holiday' %}selected{% endif %}>Holiday / weekend</option>
+            </select>
+        </div>
+        <div class="filter-actions">
+            <button class="btn btn-primary btn-sm" type="submit"><i class="fa-solid fa-check"></i> Apply</button>
+            <a class="filter-reset" href="{{ url_for('main.dashboard') }}">Reset</a>
+        </div>
+    </form>
+    <p class="filter-help" id="dashboard-filter-help">Date range applies to meal, sales, and waste metrics. Meal slot and day type narrow meal-planning results.</p>
+</div>
+
+{% if stock_forecast %}
+<section class="card stock-outlook" aria-labelledby="stock-outlook-title">
+    <div class="card-header">
+        <div>
+            <div class="card-title" id="stock-outlook-title"><i class="fa-solid fa-boxes-stacked" style="color:var(--secondary);"></i> 30-day stocking outlook</div>
+            <p class="stock-outlook-note">A planning estimate from recorded item sales over the last {{ stock_forecast.history_days }} days, compared with inventory on record.</p>
+        </div>
+        <a href="{{ url_for('ai.forecast') }}" class="btn btn-outline btn-sm">Full forecast <i class="fa-solid fa-arrow-right"></i></a>
+    </div>
+    <div class="stock-outlook-summary">
+        <div class="stock-outlook-metric"><strong>{{ stock_forecast.summary.items_needing_restock }}</strong><span>items with a restock action</span></div>
+        <div class="stock-outlook-metric"><strong>{{ stock_forecast.summary.items_below_minimum }}</strong><span>below minimum stock</span></div>
+        <div class="stock-outlook-metric"><strong>{{ stock_forecast.summary.items_without_history }}</strong><span>without recent sales history</span></div>
+    </div>
+    {% if stock_forecast.action_items %}
+    <div class="table-responsive">
+        <table class="data-table stock-outlook-table">
+            <thead>
+                <tr><th>Food item</th><th>Stock on record</th><th>Est. 30-day demand</th><th>Suggested to add</th><th>Action</th></tr>
+            </thead>
+            <tbody>
+                {% for item in stock_forecast.action_items[:5] %}
+                <tr>
+                    <td><strong>{{ item.name }}</strong><br><span style="color:var(--text-muted);font-size:.76rem;">{{ item.category }}</span></td>
+                    <td>{{ "%.2f"|format(item.current_stock) }} {{ item.unit }}<br><span class="stock-status {{ item.status }}">{% if item.status == 'urgent' %}Below minimum{% else %}Plan restock{% endif %}</span>{% if item.days_of_stock is not none %}<br><span style="color:var(--text-muted);font-size:.74rem;">~{{ item.days_of_stock }} days cover</span>{% endif %}</td>
+                    <td>{% if item.forecast_demand is not none %}{{ "%.2f"|format(item.forecast_demand) }} {{ item.unit }}{% else %}<span style="color:var(--text-muted);">No estimate</span>{% endif %}</td>
+                    <td><strong>{{ "%.2f"|format(item.recommended_order_quantity) }} {{ item.unit }}</strong></td>
+                    <td><a class="stock-action-link" href="{{ url_for('inventory.add_inventory', food_item_id=item.food_item_id, quantity=item.recommended_order_quantity) }}" aria-label="Prepare stock entry for {{ item.name }}"><i class="fa-solid fa-plus"></i> Prepare stock entry</a></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% if stock_forecast.action_items|length > 5 %}
+    <p class="filter-help">Showing 5 of {{ stock_forecast.action_items|length }} restock suggestions. <a href="{{ url_for('ai.forecast') }}">Review all suggestions</a>.</p>
+    {% endif %}
+    {% else %}
+    <div class="stock-outlook-empty"><i class="fa-solid fa-circle-check" style="color:var(--secondary);margin-right:6px;"></i>No immediate restock actions based on recorded sales and current minimum levels.</div>
+    {% endif %}
+    {% if stock_forecast.summary.items_without_history %}
+    <p class="filter-help">{{ stock_forecast.summary.items_without_history }} item(s) have no sales recorded in this window; no demand estimate is shown for them.</p>
+    {% endif %}
+    <p class="stock-outlook-footnote">These are estimates, not purchase orders. Confirm physical stock and check expiry dates, supplier lead times, and upcoming events before ordering.</p>
+</section>
+{% endif %}
+
+<div class="stats-grid">
+    <div class="stat-card"><div class="stat-icon orange"><i class="fa-solid fa-calendar-check"></i></div><div class="stat-info"><div class="stat-value">{{ total_meals_planned }}</div><div class="stat-label">Meals planned (approved)</div></div></div>
+    <div class="stat-card"><div class="stat-icon blue"><i class="fa-solid fa-fire-burner"></i></div><div class="stat-info"><div class="stat-value">{{ total_meals_prepared }}</div><div class="stat-label">Meals prepared (recorded)</div></div></div>
+    <div class="stat-card"><div class="stat-icon green"><i class="fa-solid fa-utensils"></i></div><div class="stat-info"><div class="stat-value">{{ total_meals_consumed }}</div><div class="stat-label">Meals consumed</div></div></div>
+    <div class="stat-card"><div class="stat-icon red"><i class="fa-solid fa-triangle-exclamation"></i></div><div class="stat-info"><div class="stat-value">{{ shortage_events }}</div><div class="stat-label">Shortage events</div></div></div>
+    <div class="stat-card"><div class="stat-icon orange"><i class="fa-solid fa-bowl-food"></i></div><div class="stat-info"><div class="stat-value">{{ surplus_events }}</div><div class="stat-label">Surplus events</div></div></div>
+    <div class="stat-card"><div class="stat-icon green"><i class="fa-solid fa-hand-holding-heart"></i></div><div class="stat-info"><div class="stat-value">{{ verified_donations }}</div><div class="stat-label">Meals donated (pickup verified)</div></div></div>
+    <div class="stat-card"><div class="stat-icon red"><i class="fa-solid fa-recycle"></i></div><div class="stat-info"><div class="stat-value">{{ meal_waste }}</div><div class="stat-label">Composted / wasted meals</div></div></div>
+    <div class="stat-card"><div class="stat-icon blue"><i class="fa-solid fa-truck-fast"></i></div><div class="stat-info"><div class="stat-value">{{ pending_pickups }}</div><div class="stat-label">Open donation pickups</div></div></div>
+</div>
+
+<div class="glass-banner glass-banner-success" style="margin-bottom:24px;">
+    <strong>Food recovery · {{ range_label }}</strong><br>
+    Verified donations: <strong>{{ verified_donations }} meals</strong> (confirmed physical pickups). Remaining meals: <strong>{{ remaining_meals }}</strong> (not necessarily donated or saved).
+</div>
+
+<div class="form-row dashboard-chart-row" style="align-items:stretch;">
+    <div class="card">
+        <div class="card-header"><div class="card-title">Planned vs consumed · {{ range_label }}</div></div>
+        <div style="position:relative; height:250px;">
+            <canvas id="mealPlanChart" aria-label="Planned and consumed meals by date"></canvas>
+            {% if not meal_chart_labels %}<div class="chart-empty"><i class="fa-solid fa-calendar-xmark"></i><span>No meal plans match these filters.</span></div>{% endif %}
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-header"><div class="card-title">Meal-slot performance · {{ range_label }}</div></div>
+        <div style="position:relative; height:250px;">
+            <canvas id="mealSlotChart" aria-label="Meal slot performance"></canvas>
+            {% if not meal_chart_labels %}<div class="chart-empty"><i class="fa-solid fa-chart-simple"></i><span>No meal results for this period.</span></div>{% endif %}
+        </div>
+    </div>
+</div>
+<div class="form-row dashboard-chart-row" style="align-items:stretch;">
+    <div class="card">
+        <div class="card-header"><div class="card-title">Verified donations vs meal outcomes · {{ range_label }}</div></div>
+        <div style="position:relative; height:250px;">
+            <canvas id="mealOutcomeChart" aria-label="Donations and meal outcomes"></canvas>
+            {% if not meal_chart_labels %}<div class="chart-empty"><i class="fa-solid fa-heart"></i><span>No meal outcomes for this period.</span></div>{% endif %}
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-header"><div class="card-title">Shortage and surplus trends · {{ range_label }}</div></div>
+        <div style="position:relative; height:250px;">
+            <canvas id="mealEventsChart" aria-label="Shortage and surplus event trends"></canvas>
+            {% if not meal_chart_labels %}<div class="chart-empty"><i class="fa-solid fa-chart-line"></i><span>No shortage or surplus events.</span></div>{% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Inventory, sales, and waste snapshot -->
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-icon orange">
+            <i class="fa-solid fa-utensils"></i>
+        </div>
+        <div class="stat-info">
+            <div class="stat-value">{{ total_items }}</div>
+            <div class="stat-label">Catalog Food Items</div>
+        </div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-icon red">
+            <i class="fa-solid fa-triangle-exclamation"></i>
+        </div>
+        <div class="stat-info">
+            <div class="stat-value">{{ low_stock_count }}</div>
+            <div class="stat-label">Low Stock Alerts</div>
+        </div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-icon green">
+            <i class="fa-solid fa-indian-rupee-sign"></i>
+        </div>
+        <div class="stat-info">
+            <div class="stat-value">₹{{ "%.2f"|format(sales_in_range) }}</div>
+            <div class="stat-label">Sales revenue · {{ range_label }}</div>
+        </div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-icon blue">
+            <i class="fa-solid fa-trash-can"></i>
+        </div>
+        <div class="stat-info">
+            <div class="stat-value">{{ "%.2f"|format(waste_in_range) }} kg</div>
+            <div class="stat-label">Logged waste · {{ range_label }}</div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Action Shortcuts -->
+<div class="card" style="padding: 16px 20px; margin-bottom: 24px;">
+    <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
+        <div style="font-weight: 600; font-size: 0.95rem; color: var(--text-dark);">
+            <i class="fa-solid fa-bolt" style="color: var(--primary); margin-right: 6px;"></i> Operations:
+        </div>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+            <a href="{{ url_for('meals.index') }}" class="btn btn-outline btn-sm">
+                <i class="fa-solid fa-calendar-days"></i> Meal plans
+            </a>
+            <a href="{{ url_for('meals.donations') }}" class="btn btn-outline btn-sm">
+                <i class="fa-solid fa-hand-holding-heart"></i> Donation pickups
+            </a>
+            <a href="{{ url_for('waste.add_waste') }}" class="btn btn-outline btn-sm">
+                <i class="fa-solid fa-trash-arrow-up"></i> Log Waste
+            </a>
+            <a href="{{ url_for('meals.insights') }}" class="btn btn-outline btn-sm">
+                <i class="fa-solid fa-chart-pie"></i> Meal insights
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Middle Section: Recent Sales + Low Stock Alerts -->
+<div class="dashboard-ops-grid">
+    <!-- Recent Sales Table -->
+    <div class="card" style="margin-bottom: 0;">
+        <div class="card-header">
+            <div class="card-title">
+                <i class="fa-solid fa-clock-rotate-left" style="color: var(--secondary);"></i>
+                Recent Sales Transactions
+            </div>
+            <a href="{{ url_for('sales.index') }}" class="btn btn-outline btn-sm">View All</a>
+        </div>
+
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Item</th>
+                        <th>Qty</th>
+                        <th>Total</th>
+                        <th>Date & Time</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% if recent_sales %}
+                        {% for s in recent_sales %}
+                        <tr>
+                            <td><strong>{{ s.food_item.name }}</strong></td>
+                            <td>{{ s.quantity }} {{ s.food_item.unit }}</td>
+                            <td style="color: var(--secondary); font-weight: 600;">₹{{ "%.2f"|format(s.total_price) }}</td>
+                            <td style="color: var(--text-muted); font-size: 0.82rem;">{{ s.sale_date.strftime('%d %b, %I:%M %p') }}</td>
+                        </tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr>
+                            <td colspan="4" style="text-align: center; color: var(--text-muted); padding: 24px;">
+                                No recent sales records found.
+                            </td>
+                        </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Low Stock Items Warning Card -->
+    <div class="card" style="margin-bottom: 0;">
+        <div class="card-header">
+            <div class="card-title">
+                <i class="fa-solid fa-triangle-exclamation" style="color: var(--danger);"></i>
+                Low Stock Thresholds
+            </div>
+            <a href="{{ url_for('inventory.low_stock') }}" class="btn btn-outline btn-sm">Alerts</a>
+        </div>
+
+        {% if low_stock_items %}
+            <div style="display: flex; flex-direction: column; gap: 12px;">
+                {% for item_info in low_stock_items %}
+                <div class="glass-banner glass-banner-danger" style="display: flex; justify-content: space-between; align-items: center; padding: 10px 14px;">
+                    <div>
+                        <div style="font-weight: 600; font-size: 0.92rem; color: #FECACA;">
+                            {{ item_info.item.name }}
+                        </div>
+                        <div style="font-size: 0.78rem; color: #FCA5A5;">
+                            Min stock required: {{ item_info.item.minimum_stock }} {{ item_info.item.unit }}
+                        </div>
+                    </div>
+                    <div style="text-align: right;">
+                        <span class="badge badge-danger">
+                            Current: {{ item_info.current_qty }} {{ item_info.item.unit }}
+                        </span>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div style="text-align: center; padding: 32px 16px; color: var(--secondary);">
+                <i class="fa-solid fa-circle-check" style="font-size: 2.2rem; margin-bottom: 8px;"></i>
+                <p style="font-weight: 600;">All Inventory Levels Healthy</p>
+                <p style="font-size: 0.82rem; color: var(--text-muted);">No items are below minimum safety stock.</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Charts Row: 7-Day Sales Trend & Waste by Reason -->
+<div class="dashboard-trend-grid">
+    <!-- Sales Chart -->
+    <div class="card">
+        <div class="card-header">
+            <div class="card-title">
+                <i class="fa-solid fa-chart-column" style="color: var(--primary);"></i>
+                Sales Trend · {{ range_label }}
+            </div>
+        </div>
+        <div style="position: relative; height: 260px;">
+            <canvas id="salesChart" aria-label="Sales revenue by date"></canvas>
+            {% if not sales_chart_labels %}<div class="chart-empty"><i class="fa-solid fa-chart-column"></i><span>No sales recorded in this period.</span></div>{% endif %}
+        </div>
+    </div>
+
+    <!-- Waste Breakdown Chart -->
+    <div class="card">
+        <div class="card-header">
+            <div class="card-title">
+                <i class="fa-solid fa-chart-pie" style="color: #6366F1;"></i>
+                Waste Distribution · {{ range_label }}
+            </div>
+        </div>
+        <div style="position: relative; height: 260px;">
+            <canvas id="wasteChart" aria-label="Waste quantity by reason"></canvas>
+            {% if not waste_in_range %}<div class="chart-empty"><i class="fa-solid fa-leaf"></i><span>No waste logged in this period.</span></div>{% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const rangeSelect = document.getElementById('range');
+    const startDate = document.getElementById('start_date');
+    const endDate = document.getElementById('end_date');
+    function updateCustomDateFields() {
+        const customRange = rangeSelect.value === 'custom';
+        startDate.disabled = !customRange;
+        endDate.disabled = !customRange;
+        startDate.required = customRange;
+        endDate.required = customRange;
+    }
+    rangeSelect.addEventListener('change', updateCustomDateFields);
+    updateCustomDateFields();
+
+    if (!window.Chart) {
+        console.error('Chart.js is unavailable; dashboard charts could not be rendered.');
+        return;
+    }
+
+    const mealLabels = {{ meal_chart_labels|tojson }};
+    new Chart(document.getElementById('mealPlanChart').getContext('2d'), {
+        type: 'bar',
+        data: {
+            labels: mealLabels,
+            datasets: [
+                { label: 'Approved preparation', data: {{ planned_chart_data|tojson }}, backgroundColor: '#FF8A5B' },
+                { label: 'Consumed', data: {{ consumed_chart_data|tojson }}, backgroundColor: '#34D399' }
+            ]
+        },
+        options: { responsive: true, maintainAspectRatio: false, scales: { x: { ticks: { autoSkip: true, maxTicksLimit: 12 } }, y: { beginAtZero: true } } }
+    });
+
+    const slotData = {{ slot_chart_data|tojson }};
+    new Chart(document.getElementById('mealSlotChart').getContext('2d'), {
+        type: 'bar',
+        data: {
+            labels: slotData.map(item => item.slot.charAt(0).toUpperCase() + item.slot.slice(1)),
+            datasets: [
+                { label: 'Approved preparation', data: slotData.map(item => item.planned), backgroundColor: '#60A5FA' },
+                { label: 'Consumed', data: slotData.map(item => item.consumed), backgroundColor: '#34D399' }
+            ]
+        },
+        options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } }
+    });
+
+    new Chart(document.getElementById('mealOutcomeChart').getContext('2d'), {
+        type: 'doughnut',
+        data: {
+            labels: ['Verified donations', 'Composted', 'Expired / safety rejected'],
+            datasets: [{
+                data: [{{ verified_donations }}, {{ composted_meals }}, {{ discarded_meals }}],
+                backgroundColor: ['#34D399', '#60A5FA', '#F87171']
+            }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+    });
+
+    new Chart(document.getElementById('mealEventsChart').getContext('2d'), {
+        type: 'line',
+        data: {
+            labels: mealLabels,
+            datasets: [
+                { label: 'Shortage events', data: {{ shortage_chart_data|tojson }}, borderColor: '#F87171', backgroundColor: 'rgba(248,113,113,.16)', tension: 0.25 },
+                { label: 'Surplus events', data: {{ surplus_chart_data|tojson }}, borderColor: '#FBBF24', backgroundColor: 'rgba(251,191,36,.16)', tension: 0.25 }
+            ]
+        },
+        options: { responsive: true, maintainAspectRatio: false, scales: { x: { ticks: { autoSkip: true, maxTicksLimit: 12 } }, y: { beginAtZero: true, ticks: { precision: 0 } } } }
+    });
+
+    new Chart(document.getElementById('salesChart').getContext('2d'), {
+        type: 'bar',
+        data: {
+            labels: {{ sales_chart_labels|tojson }},
+            datasets: [{
+                label: 'Sales revenue (₹)',
+                data: {{ sales_chart_data|tojson }},
+                backgroundColor: '#FF6B35',
+                borderRadius: 6,
+                borderSkipped: false
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+                x: { ticks: { autoSkip: true, maxTicksLimit: 12 } },
+                y: { beginAtZero: true, ticks: { callback: val => '₹' + val } }
+            }
+        }
+    });
+
+    new Chart(document.getElementById('wasteChart').getContext('2d'), {
+        type: 'doughnut',
+        data: {
+            labels: {{ waste_reasons|tojson }},
+            datasets: [{
+                data: {{ waste_chart_data|tojson }},
+                backgroundColor: ['#EF4444', '#F59E0B', '#3B82F6', '#8B5CF6', '#6B7280']
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } }
+        }
+    });
+});
+</script>
+{% endblock %}

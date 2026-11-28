@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+
+{% block title %}Inventory Stock{% endblock %}
+{% block page_title %}Stock & Inventory Management{% endblock %}
+{% block page_subtitle %}Live inventory on hand, batch numbers, and expiry monitoring{% endblock %}
+
+{% block topbar_actions %}
+<a href="{{ url_for('inventory.add_inventory') }}" class="btn btn-primary btn-sm">
+    <i class="fa-solid fa-plus"></i> Add Stock Record
+</a>
+<a href="{{ url_for('inventory.low_stock') }}" class="btn btn-outline btn-sm">
+    <i class="fa-solid fa-triangle-exclamation"></i> Low Stock Alerts
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <div class="card-title">
+            <i class="fa-solid fa-boxes-stacked" style="color: var(--secondary);"></i>
+            Current Inventory Batches
+        </div>
+        <div style="font-size: 0.85rem; color: var(--text-muted);">
+            Total Batches: <strong>{{ inventory_list|length }}</strong>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Food Item</th>
+                    <th>Category</th>
+                    <th>Quantity</th>
+                    <th>Batch #</th>
+                    <th>Expiry Date</th>
+                    <th>Storage Location</th>
+                    <th>Status</th>
+                    <th style="text-align: right;">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% if inventory_list %}
+                    {% for record in inventory_list %}
+                    <tr>
+                        <td>
+                            <strong>{{ record.food_item.name }}</strong>
+                        </td>
+                        <td>
+                            <span class="badge badge-info">{{ record.food_item.category }}</span>
+                        </td>
+                        <td>
+                            <strong>{{ record.quantity }}</strong> {{ record.food_item.unit }}
+                        </td>
+                        <td>
+                            <code class="glass-code">
+                                {{ record.batch_number or 'N/A' }}
+                            </code>
+                        </td>
+                        <td>
+                            {% if record.expiry_date %}
+                                {{ record.expiry_date.strftime('%d %b %Y') }}
+                            {% else %}
+                                <span style="color: var(--text-muted);">Not set</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ record.location or 'Main Warehouse' }}</td>
+                        <td>
+                            {% if record.quantity <= 0 %}
+                                <span class="badge badge-danger">Out of Stock</span>
+                            {% elif record.quantity < record.food_item.minimum_stock %}
+                                <span class="badge badge-warning">Low Stock</span>
+                            {% else %}
+                                <span class="badge badge-success">In Stock</span>
+                            {% endif %}
+                        </td>
+                        <td style="text-align: right;">
+                            <div style="display: inline-flex; gap: 6px;">
+                                <a href="{{ url_for('inventory.edit_inventory', record_id=record.id) }}" class="btn btn-outline btn-sm">
+                                    <i class="fa-solid fa-pen-to-square"></i> Edit
+                                </a>
+                                <form method="POST" action="{{ url_for('inventory.delete_inventory', record_id=record.id) }}" onsubmit="return confirm('Are you sure you want to delete this inventory record?');" style="display: inline;">
+                                    <button type="submit" class="btn btn-danger btn-sm">
+                                        <i class="fa-solid fa-trash"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                {% else %}
+                    <tr>
+                        <td colspan="8" style="text-align: center; padding: 36px; color: var(--text-muted);">
+                            <i class="fa-solid fa-box-open" style="font-size: 2.2rem; margin-bottom: 8px; color: #9CA3AF;"></i>
+                            <p>No inventory records available yet.</p>
+                            <a href="{{ url_for('inventory.add_inventory') }}" class="btn btn-primary btn-sm" style="margin-top: 10px;">
+                                Add Your First Stock
+                            </a>
+                        </td>
+                    </tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

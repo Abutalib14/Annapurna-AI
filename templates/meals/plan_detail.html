@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+
+{% block title %}Meal Plan{% endblock %}
+{% block page_title %}{{ plan.meal_slot|capitalize }} · {{ plan.meal_date.strftime('%d %b %Y') }}{% endblock %}
+{% block page_subtitle %}{{ plan.day_type|replace('_', ' ')|capitalize }} · Planned by {{ plan.created_by.username }}{% endblock %}
+{% block topbar_actions %}
+<a href="{{ url_for('meals.index') }}" class="btn btn-outline btn-sm"><i class="fa-solid fa-arrow-left"></i> All meal plans</a>
+{% endblock %}
+
+{% block content %}
+<div class="stats-grid">
+    <div class="stat-card"><div class="stat-icon orange"><i class="fa-solid fa-people-group"></i></div><div class="stat-info"><div class="stat-value">{{ plan.expected_headcount }}</div><div class="stat-label">Expected headcount</div></div></div>
+    <div class="stat-card"><div class="stat-icon blue"><i class="fa-solid fa-calculator"></i></div><div class="stat-info"><div class="stat-value">{{ plan.recommended_prep_qty }}</div><div class="stat-label">Original recommendation</div></div></div>
+    <div class="stat-card"><div class="stat-icon green"><i class="fa-solid fa-clipboard-check"></i></div><div class="stat-info"><div class="stat-value">{{ plan.approved_prep_qty }}</div><div class="stat-label">Approved preparation</div></div></div>
+    <div class="stat-card"><div class="stat-icon red"><i class="fa-solid fa-triangle-exclamation"></i></div><div class="stat-info"><div class="stat-value">{{ plan.shortage }}</div><div class="stat-label">Shortage meals</div></div></div>
+</div>
+
+<div class="form-row" style="align-items:start;">
+    <section class="card">
+        <div class="card-header">
+            <div class="card-title"><i class="fa-solid fa-chart-pie" style="color:var(--secondary);"></i> Actual service results</div>
+            {% if plan.consumption_recorded_at %}
+                <span class="badge badge-success">Recorded</span>
+            {% else %}
+                <span class="badge badge-warning">Awaiting results</span>
+            {% endif %}
+        </div>
+        <p>Buffer {{ plan.buffer_percent }}% · Original recommendation {{ plan.recommended_prep_qty }} · Approved quantity {{ plan.approved_prep_qty }}</p>
+        {% if plan.consumption_recorded_at %}
+            <div class="table-responsive" style="margin-top:16px;">
+                <table class="data-table">
+                    <tbody>
+                        <tr><th>Prepared</th><td>{{ plan.actual_prepared_qty }} meals</td></tr>
+                        <tr><th>Attendance</th><td>{{ plan.actual_attendance }}</td></tr>
+                        <tr><th>Consumed</th><td>{{ plan.actual_meals_consumed }} meals</td></tr>
+                        <tr><th>Demand</th><td>{{ plan.actual_demand }} meals</td></tr>
+                        <tr><th>Remaining</th><td>{{ plan.remaining_meals }} meals</td></tr>
+                        <tr><th>Surplus status</th><td>{% if plan.remaining_meals %}<span class="badge badge-warning">Surplus available</span>{% else %}<span class="badge badge-success">No surplus</span>{% endif %}</td></tr>
+                        <tr><th>Shortage status</th><td>{% if plan.shortage %}<span class="badge badge-danger">Shortage alert</span>{% else %}<span class="badge badge-success">Sufficient preparation</span>{% endif %}</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        {% elif current_user.role in ['staff', 'manager', 'admin'] %}
+            <div class="form-actions">
+                <a class="btn btn-primary" href="{{ url_for('meals.record_consumption', plan_id=plan.id) }}">Record actual results</a>
+            </div>
+        {% endif %}
+    </section>
+
+    {% if current_user.role in ['manager', 'admin'] and not plan.consumption_recorded_at %}
+    <section class="card">
+        <div class="card-header"><div class="card-title"><i class="fa-solid fa-pen-to-square" style="color:var(--primary);"></i> Manager override</div></div>
+        <p style="color:var(--text-muted); margin-bottom:16px;">The original recommendation is preserved. Every approved quantity change requires a reason and is audited.</p>
+        <form method="POST" action="{{ url_for('meals.override_plan', plan_id=plan.id) }}">
+            {{ override_form.hidden_tag() }}
+            <div class="form-group">
+                <label class="form-label" for="approved_prep_qty">{{ override_form.approved_prep_qty.label.text }}</label>
+                {{ override_form.approved_prep_qty(class="form-control", min="0", max="100000", value=plan.approved_prep_qty, required=True) }}
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="reason">{{ override_form.reason.label.text }}</label>
+                {{ override_form.reason(class="form-control", rows="3", required=True, minlength="5", maxlength="1000") }}
+            </div>
+            {{ override_form.submit(class="btn btn-primary") }}
+        </form>
+    </section>
+    {% endif %}
+</div>
+
+{% if plan.consumption_recorded_at and plan.remaining_meals %}
+<div class="form-row" style="align-items:start;">
+    <section class="card">
+        <div class="card-header"><div class="card-title"><i class="fa-solid fa-hand-holding-heart" style="color:var(--secondary);"></i> Donation eligibility</div></div>
+        {% if plan.surplus_batch %}
+            <p>A {{ plan.surplus_batch.quantity }}-meal batch is already registered.</p>
+            <a class="btn btn-outline" href="{{ url_for('meals.donations') }}">View donation status</a>
+        {% elif available_surplus >= plan.surplus_threshold_snapshot and current_user.role in ['staff', 'manager', 'admin'] %}
+            <p style="color:var(--text-muted); margin-bottom:12px;">Threshold: {{ plan.surplus_threshold_snapshot }} meals. Time windows do not guarantee food safety; staff must verify holding conditions and food safety.</p>
+            <form method="POST" action="{{ url_for('meals.create_surplus_batch', plan_id=plan.id) }}">
+                {{ batch_form.hidden_tag() }}
+                <div class="form-row">
+                    <div class="form-group"><label class="form-label" for="quantity">Donation quantity</label>{{ batch_form.quantity(class="form-control", min=plan.surplus_threshold_snapshot, max=available_surplus, required=True) }}</div>
+                    <div class="form-group"><label class="form-label" for="food_category">Food category</label>{{ batch_form.food_category(class="form-control", maxlength="80", required=True) }}</div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group"><label class="form-label" for="prepared_at">Preparation time</label>{{ batch_form.prepared_at(class="form-control", required=True) }}</div>
+                    <div class="form-group"><label class="form-label" for="storage_condition">Storage / holding condition</label>{{ batch_form.storage_condition(class="form-control", maxlength="120", placeholder="Describe holding temperature / condition", required=True) }}</div>
+                </div>
+                <div class="form-group"><label class="form-label" for="food_safety_notes">Food safety notes</label>{{ batch_form.food_safety_notes(class="form-control", rows="2", maxlength="2000") }}</div>
+                <div class="form-group">{{ batch_form.food_safety_confirmed() }} <label for="food_safety_confirmed">{{ batch_form.food_safety_confirmed.label.text }}</label></div>
+                <button class="btn btn-secondary" type="submit"><i class="fa-solid fa-box-open"></i> Register donation batch</button>
+                <p class="form-help">Pickup window: {{ plan.pickup_window_snapshot }} minutes. The deadline is set from server time.</p>
+            </form>
+        {% else %}
+            <p>Available surplus is below this meal plan's saved donation threshold ({{ plan.surplus_threshold_snapshot }} meals).</p>
+        {% endif %}
+    </section>
+    <section class="card">
+        <div class="card-header"><div class="card-title"><i class="fa-solid fa-recycle" style="color:var(--warning);"></i> Record another outcome</div></div>
+        <p style="color:var(--text-muted); margin-bottom:14px;">Unallocated meals: {{ available_surplus }}. Donation reservations and previously recorded outcomes are subtracted.</p>
+        <a class="btn btn-outline" href="{{ url_for('meals.record_outcome', plan_id=plan.id) }}">Record waste / internal use</a>
+    </section>
+</div>
+{% endif %}
+
+{% if plan.surplus_batch and plan.surplus_batch.status == 'expired' and current_user.role in ['staff', 'manager', 'admin'] %}
+<div class="glass-banner glass-banner-warning" style="margin-bottom:20px;">
+    This batch expired without verified pickup. It was not counted as donated. Record the actual outcome if it was discarded, composted, or consumed internally.
+    <a class="btn btn-outline btn-sm" style="margin-left:10px;" href="{{ url_for('meals.record_outcome', plan_id=plan.id, batch_id=plan.surplus_batch.id) }}">Record batch outcome</a>
+</div>
+{% endif %}
+
+{% if plan.waste_outcomes %}
+<div class="card">
+    <div class="card-header"><div class="card-title">Recorded meal outcomes</div></div>
+    <div class="table-responsive"><table class="data-table"><thead><tr><th>Quantity</th><th>Outcome</th><th>Reason</th><th>Recorded by</th><th>Time</th></tr></thead><tbody>
+        {% for outcome in plan.waste_outcomes|sort(attribute='created_at', reverse=True) %}
+        <tr><td>{{ outcome.quantity }}</td><td>{{ outcome.outcome|replace('_', ' ')|capitalize }}</td><td>{{ outcome.reason|replace('_', ' ')|capitalize }}</td><td>{{ outcome.actor.username }}</td><td>{{ outcome.created_at.strftime('%d %b %Y, %H:%M') }} UTC</td></tr>
+        {% endfor %}
+    </tbody></table></div>
+</div>
+{% endif %}
+{% endblock %}

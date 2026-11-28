@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+
+{% block title %}30-Day Stock Forecast{% endblock %}
+{% block page_title %}30-Day Stock Forecast{% endblock %}
+{% block page_subtitle %}Item-level demand estimates and practical replenishment suggestions{% endblock %}
+
+{% block extra_head %}
+<style>
+    .forecast-intro { padding: 22px 24px; border-left: 4px solid var(--secondary); background: rgba(15, 35, 27, .88); }
+    .forecast-intro h2 { margin-bottom: 6px; font-size: 1.25rem; }
+    .forecast-intro p { color: var(--text-muted); font-size: .86rem; }
+    .forecast-summary { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+    .forecast-summary .stat-card { min-width: 0; }
+    .forecast-method { margin-top: 16px; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius-md); color: var(--text-muted); font-size: .8rem; }
+    .forecast-method strong { color: #E8F4ED; }
+    .forecast-table td { vertical-align: middle; }
+    .forecast-status { display: inline-flex; padding: 4px 8px; border-radius: 999px; font-size: .72rem; font-weight: 700; white-space: nowrap; }
+    .forecast-status.urgent { color: #FECACA; background: rgba(248,113,113,.16); }
+    .forecast-status.restock { color: #FDE68A; background: rgba(251,191,36,.16); }
+    .forecast-status.covered { color: #A7F3D0; background: rgba(52,211,153,.14); }
+    .forecast-status.no_history { color: #BFDBFE; background: rgba(96,165,250,.16); }
+    .forecast-quantity { color: #fff; font-weight: 700; white-space: nowrap; }
+    .forecast-action { min-width: 210px; }
+    .forecast-empty { padding: 32px 18px; color: var(--text-muted); text-align: center; }
+    .forecast-empty i { display: block; margin-bottom: 10px; color: var(--secondary); font-size: 1.6rem; }
+    @media (max-width: 640px) {
+        .forecast-intro { padding: 18px; }
+        .forecast-action { min-width: 170px; }
+    }
+</style>
+{% endblock %}
+
+{% block topbar_actions %}
+<a href="{{ url_for('ai.insights') }}" class="btn btn-outline btn-sm">
+    <i class="fa-solid fa-lightbulb"></i> Stock insights
+</a>
+<a href="{{ url_for('inventory.index') }}" class="btn btn-primary btn-sm">
+    <i class="fa-solid fa-boxes-stacked"></i> Review inventory
+</a>
+{% endblock %}
+
+{% block content %}
+<section class="card forecast-intro" aria-labelledby="forecast-intro-title">
+    <h2 id="forecast-intro-title">Planning window: {{ stock_forecast.forecast_days }} days · through {{ stock_forecast.forecast_end }}</h2>
+    <p>Demand estimates use recorded sales from {{ stock_forecast.history_start }} through {{ stock_forecast.as_of }}. Suggestions compare projected demand with inventory on record and each item's minimum stock.</p>
+    <div class="forecast-method">
+        <strong>How to read this:</strong> estimated demand = sales quantity during the last {{ stock_forecast.history_days }} days ÷ {{ stock_forecast.history_days }} × {{ stock_forecast.forecast_days }}. Suggested stock also keeps the configured minimum as a buffer. Items without recent sales are not given a demand estimate.
+    </div>
+</section>
+
+<div class="stats-grid forecast-summary">
+    <div class="stat-card"><div class="stat-icon blue"><i class="fa-solid fa-boxes-stacked"></i></div><div class="stat-info"><div class="stat-value">{{ stock_forecast.summary.items_tracked }}</div><div class="stat-label">Items reviewed</div></div></div>
+    <div class="stat-card"><div class="stat-icon orange"><i class="fa-solid fa-cart-flatbed"></i></div><div class="stat-info"><div class="stat-value">{{ stock_forecast.summary.items_needing_restock }}</div><div class="stat-label">Restock actions</div></div></div>
+    <div class="stat-card"><div class="stat-icon red"><i class="fa-solid fa-triangle-exclamation"></i></div><div class="stat-info"><div class="stat-value">{{ stock_forecast.summary.items_below_minimum }}</div><div class="stat-label">Below minimum</div></div></div>
+    <div class="stat-card"><div class="stat-icon blue"><i class="fa-solid fa-circle-question"></i></div><div class="stat-info"><div class="stat-value">{{ stock_forecast.summary.items_without_history }}</div><div class="stat-label">No recent sales data</div></div></div>
+</div>
+
+<section class="card">
+    <div class="card-header">
+        <div class="card-title"><i class="fa-solid fa-list-check" style="color:var(--primary);"></i> Item-by-item stocking guide</div>
+        <a href="{{ url_for('main.dashboard') }}" class="btn btn-outline btn-sm"><i class="fa-solid fa-arrow-left"></i> Dashboard</a>
+    </div>
+    {% if stock_forecast['items'] %}
+    <div class="table-responsive">
+        <table class="data-table forecast-table">
+            <thead>
+                <tr>
+                    <th>Food item</th>
+                    <th>Current stock</th>
+                    <th>Stock cover</th>
+                    <th>Est. 30-day demand</th>
+                    <th>Minimum</th>
+                    <th>Suggested to add</th>
+                    <th>Status & next step</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in stock_forecast['items'] %}
+                <tr>
+                    <td><strong>{{ item.name }}</strong><br><span style="color:var(--text-muted);font-size:.76rem;">{{ item.category }}</span></td>
+                    <td>{{ "%.2f"|format(item.current_stock) }} {{ item.unit }}</td>
+                    <td>{% if item.days_of_stock is not none %}~{{ item.days_of_stock }} days{% else %}<span style="color:var(--text-muted);">Unavailable</span>{% endif %}</td>
+                    <td>{% if item.forecast_demand is not none %}{{ "%.2f"|format(item.forecast_demand) }} {{ item.unit }}{% else %}<span style="color:var(--text-muted);">Unavailable</span>{% endif %}</td>
+                    <td>{{ "%.2f"|format(item.minimum_stock) }} {{ item.unit }}</td>
+                    <td class="forecast-quantity">{% if item.recommended_order_quantity > 0 %}{{ "%.2f"|format(item.recommended_order_quantity) }} {{ item.unit }}{% else %}—{% endif %}</td>
+                    <td class="forecast-action">
+                        <span class="forecast-status {{ item.status }}">
+                            {% if item.status == 'urgent' %}Below minimum{% elif item.status == 'restock' %}Plan restock{% elif item.status == 'no_history' %}No sales data{% else %}Covered{% endif %}
+                        </span>
+                        <div style="margin:6px 0;color:var(--text-muted);font-size:.78rem;">{{ item.action }}</div>
+                        {% if item.recommended_order_quantity > 0 %}
+                        <a class="btn btn-outline btn-sm" href="{{ url_for('inventory.add_inventory', food_item_id=item.food_item_id, quantity=item.recommended_order_quantity) }}">
+                            <i class="fa-solid fa-plus"></i> Prepare stock entry
+                        </a>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="forecast-empty"><i class="fa-solid fa-box-open"></i><strong>No food items to forecast yet.</strong><p>Add food items to inventory to start planning stock.</p></div>
+    {% endif %}
+    <p class="filter-help">Estimates are a planning aid, not purchase orders. Confirm physical counts and check expiry dates, supplier lead times, and upcoming events before ordering.</p>
+</section>
+{% endblock %}

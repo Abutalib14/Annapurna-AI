@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+
+{% block title %}Meal Planning{% endblock %}
+{% block page_title %}Meal Planning{% endblock %}
+{% block page_subtitle %}Plan preparation with a transparent safety buffer, then compare the plan with actual service results.{% endblock %}
+{% block topbar_actions %}
+<a href="{{ url_for('meals.create_plan') }}" class="btn btn-primary btn-sm">
+    <i class="fa-solid fa-plus"></i> Plan a Meal
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <div class="card-title"><i class="fa-solid fa-calendar-days" style="color: var(--primary);"></i> Meal Plans</div>
+        <span class="badge badge-info">{{ plans|length }} records</span>
+    </div>
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Date</th><th>Meal</th><th>Day type</th><th>Expected</th>
+                    <th>Recommended</th><th>Approved</th><th>Actual</th><th></th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for plan in plans %}
+                <tr>
+                    <td>{{ plan.meal_date.strftime('%d %b %Y') }}</td>
+                    <td>{{ plan.meal_slot|capitalize }}</td>
+                    <td>{{ plan.day_type|replace('_', ' ')|capitalize }}</td>
+                    <td>{{ plan.expected_headcount }}</td>
+                    <td>{{ plan.recommended_prep_qty }}</td>
+                    <td>{{ plan.approved_prep_qty }}</td>
+                    <td>
+                        {% if plan.consumption_recorded_at %}
+                            {{ plan.actual_meals_consumed }} consumed
+                            <span class="badge {% if plan.actual_demand > plan.approved_prep_qty %}badge-danger{% else %}badge-success{% endif %}">
+                                {% if plan.actual_demand > plan.approved_prep_qty %}Shortage{% else %}Recorded{% endif %}
+                            </span>
+                        {% else %}
+                            <span class="badge badge-secondary">Awaiting</span>
+                        {% endif %}
+                    </td>
+                    <td><a class="btn btn-outline btn-sm" href="{{ url_for('meals.plan_detail', plan_id=plan.id) }}">Open</a></td>
+                </tr>
+            {% else %}
+                <tr><td colspan="8" style="text-align:center; padding:32px; color:var(--text-muted);">No meal plans yet. Create one to begin tracking preparation and outcomes.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

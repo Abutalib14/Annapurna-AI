@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block title %}Audit History{% endblock %}
+{% block page_title %}Audit History{% endblock %}
+{% block page_subtitle %}Manager and administrator view of overrides, settings updates, donation transitions, and recorded meal outcomes.{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header"><div class="card-title"><i class="fa-solid fa-clipboard-list" style="color:var(--info);"></i> Recent audit events</div><span class="badge badge-info">Latest {{ entries|length }}</span></div>
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead><tr><th>When (UTC)</th><th>Who</th><th>Action</th><th>Record</th><th>Change / reason</th></tr></thead>
+            <tbody>
+            {% for entry in entries %}
+                <tr>
+                    <td>{{ entry.created_at.strftime('%d %b %Y, %H:%M:%S') }}</td>
+                    <td>{{ entry.actor.username if entry.actor else 'System' }}</td>
+                    <td>{{ entry.action|replace('_', ' ')|capitalize }}</td>
+                    <td>{{ entry.entity_type|replace('_', ' ')|capitalize }} #{{ entry.entity_id }}</td>
+                    <td>
+                        {% if entry.previous_value %}<small>Before: {{ entry.previous_value }}</small><br>{% endif %}
+                        {% if entry.new_value %}<small>After: {{ entry.new_value }}</small><br>{% endif %}
+                        {% if entry.reason %}<small>Reason: {{ entry.reason }}</small>{% endif %}
+                    </td>
+                </tr>
+            {% else %}
+                <tr><td colspan="5" style="text-align:center; padding:30px; color:var(--text-muted);">No audited actions yet.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

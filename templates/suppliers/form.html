@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }}{% endblock %}
+{% block page_title %}{{ title }}{% endblock %}
+{% block page_subtitle %}Maintain accurate supplier contact information and procurement contracts{% endblock %}
+
+{% block content %}
+<div style="max-width: 680px; margin: 0 auto;">
+    <div class="card">
+        <div class="card-header">
+            <div class="card-title">
+                <i class="fa-solid fa-truck-field" style="color: var(--primary);"></i>
+                Vendor Contact Details
+            </div>
+            <a href="{{ url_for('suppliers.index') }}" class="btn btn-outline btn-sm">
+                <i class="fa-solid fa-arrow-left"></i> Back to Directory
+            </a>
+        </div>
+
+        <form method="POST">
+            {{ form.hidden_tag() }}
+
+            <div class="form-group">
+                <label class="form-label" for="name">Company / Vendor Name *</label>
+                {{ form.name(class="form-control", id="name", placeholder="e.g. Sharma Fresh Agro", required=True) }}
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label" for="contact_person">Contact Person Name</label>
+                    {{ form.contact_person(class="form-control", id="contact_person", placeholder="e.g. Ramesh Sharma") }}
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="phone">Phone Number</label>
+                    {{ form.phone(class="form-control", id="phone", placeholder="+91 98765 43210") }}
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="email">Email Address</label>
+                {{ form.email(class="form-control", id="email", placeholder="vendor@example.com") }}
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="address">Mandi / Warehouse Address</label>
+                {{ form.address(class="form-control", id="address", rows="3", placeholder="Shop number, market yard, city...") }}
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">
+                    <i class="fa-solid fa-floppy-disk"></i> Save Supplier
+                </button>
+                <a href="{{ url_for('suppliers.index') }}" class="btn btn-outline">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

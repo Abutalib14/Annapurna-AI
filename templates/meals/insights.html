@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+
+{% block title %}Historical Meal Insights{% endblock %}
+{% block page_title %}Historical Meal Insights{% endblock %}
+{% block page_subtitle %}Transparent rules use completed, comparable meal records and show the supporting sample size.{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header"><div class="card-title"><i class="fa-solid fa-filter" style="color:var(--primary);"></i> Choose a comparison</div></div>
+    <form method="GET" class="form-row">
+        <div class="form-group"><label class="form-label" for="meal_slot">Meal slot</label><select class="form-control" id="meal_slot" name="meal_slot"><option value="breakfast" {% if meal_slot == 'breakfast' %}selected{% endif %}>Breakfast</option><option value="lunch" {% if meal_slot == 'lunch' %}selected{% endif %}>Lunch</option><option value="dinner" {% if meal_slot == 'dinner' %}selected{% endif %}>Dinner</option></select></div>
+        <div class="form-group"><label class="form-label" for="day_type">Day type</label><select class="form-control" id="day_type" name="day_type"><option value="normal" {% if day_type == 'normal' %}selected{% endif %}>Normal</option><option value="exam" {% if day_type == 'exam' %}selected{% endif %}>Exam</option><option value="holiday" {% if day_type == 'holiday' %}selected{% endif %}>Holiday / weekend</option></select></div>
+        <div class="form-group"><label class="form-label" for="expected_headcount">Expected headcount</label><input class="form-control" type="number" id="expected_headcount" name="expected_headcount" min="1" value="{{ expected_headcount }}" required></div>
+        <div class="form-actions"><button class="btn btn-primary" type="submit">Review evidence</button></div>
+    </form>
+</div>
+
+<div class="card">
+    <div class="card-header"><div class="card-title">Rule-based recommendations</div></div>
+    <p style="color:var(--text-muted); margin-bottom:16px;">Comparison: {{ meal_slot|capitalize }}, {{ day_type|capitalize }}, around {{ expected_headcount }} expected people.</p>
+    {% for insight in insights %}
+        <div class="glass-banner glass-banner-warning" style="margin-bottom:12px;">
+            <strong>{{ insight.title }}</strong>
+            <p style="margin:5px 0;">{{ insight.text }}</p>
+            <small>Observed {{ insight.evidence_count }} relevant events in {{ insight.sample_size }} comparable completed meals.</small>
+        </div>
+    {% else %}
+        <div class="glass-banner glass-banner-neutral">Insufficient historical evidence for this comparison. Recommendations appear only after the configured minimum number of completed comparable meals. Nothing is auto-adjusted.</div>
+    {% endfor %}
+</div>
+
+<div class="card">
+    <div class="card-header"><div class="card-title">Recent completed meals</div></div>
+    <div class="table-responsive"><table class="data-table"><thead><tr><th>Date</th><th>Meal / day</th><th>Expected</th><th>Approved</th><th>Demand</th><th>Remaining</th><th>Outcome</th></tr></thead><tbody>
+        {% for plan in completed_plans %}
+        <tr><td>{{ plan.meal_date.strftime('%d %b %Y') }}</td><td>{{ plan.meal_slot|capitalize }} / {{ plan.day_type|capitalize }}</td><td>{{ plan.expected_headcount }}</td><td>{{ plan.approved_prep_qty }}</td><td>{{ plan.actual_demand }}</td><td>{{ plan.remaining_meals }}</td><td>{% if plan.shortage %}<span class="badge badge-danger">Shortage</span>{% elif plan.surplus %}<span class="badge badge-warning">Surplus</span>{% else %}<span class="badge badge-success">Sufficient</span>{% endif %}</td></tr>
+        {% else %}
+        <tr><td colspan="7" style="text-align:center; padding:28px; color:var(--text-muted);">No actual meal records available yet.</td></tr>
+        {% endfor %}
+    </tbody></table></div>
+</div>
+{% endblock %}

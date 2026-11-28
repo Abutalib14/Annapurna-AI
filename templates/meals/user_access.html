@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+
+{% block title %}User Access{% endblock %}
+{% block page_title %}User Access Management{% endblock %}
+{% block page_subtitle %}Only administrators can assign staff, manager, or NGO access. Administrator access cannot be granted from this page.{% endblock %}
+
+{% block content %}
+<div class="glass-banner glass-banner-neutral" style="margin-bottom:20px;">Public registration can create staff and NGO accounts only. Promote trusted users to mess manager here; every change records the administrator, old role, new role, and reason.</div>
+<div class="card">
+    <div class="card-header"><div class="card-title"><i class="fa-solid fa-user-gear" style="color:var(--primary);"></i> Registered accounts</div></div>
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead><tr><th>User</th><th>Email</th><th>Current role</th><th>Update role</th></tr></thead>
+            <tbody>
+            {% for user in users %}
+                <tr>
+                    <td>{{ user.username }}</td>
+                    <td>{{ user.email }}</td>
+                    <td><span class="badge {% if user.role == 'admin' %}badge-danger{% elif user.role == 'manager' %}badge-info{% elif user.role == 'ngo' %}badge-success{% else %}badge-secondary{% endif %}">{{ user.role|capitalize }}</span></td>
+                    <td>
+                        {% if user.id != current_user.id and user.role != 'admin' %}
+                        <form method="POST" action="{{ url_for('meals.update_user_role', user_id=user.id) }}" class="form-row" style="grid-template-columns: minmax(110px, .7fr) minmax(160px, 1fr) auto; gap:8px; align-items:center; margin:0;">
+                            {{ role_forms[user.id].hidden_tag() }}
+                            <select class="form-control" name="role" required aria-label="Role for {{ user.username }}">
+                                <option value="staff" {% if user.role == 'staff' %}selected{% endif %}>Staff</option>
+                                <option value="manager" {% if user.role == 'manager' %}selected{% endif %}>Manager</option>
+                                <option value="ngo" {% if user.role == 'ngo' %}selected{% endif %}>NGO</option>
+                            </select>
+                            <input class="form-control" name="reason" placeholder="Reason for change" aria-label="Reason for {{ user.username }}" required minlength="5" maxlength="300">
+                            <button type="submit" class="btn btn-outline btn-sm">Save</button>
+                        </form>
+                        {% else %}
+                        <span style="color:var(--text-muted);">Protected administrator account</span>
+                        {% endif %}
+                    </td>
+                </tr>
+            {% else %}
+                <tr><td colspan="4" style="text-align:center; padding:30px;">No user accounts found.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

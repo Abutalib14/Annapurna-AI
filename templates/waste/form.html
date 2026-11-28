@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+
+{% block title %}Log Waste{% endblock %}
+{% block page_title %}Log Food Discard{% endblock %}
+{% block page_subtitle %}Record food spoilage, damage, or kitchen waste with specific reasons{% endblock %}
+
+{% block content %}
+<div style="max-width: 680px; margin: 0 auto;">
+    <div class="card">
+        <div class="card-header">
+            <div class="card-title">
+                <i class="fa-solid fa-trash-arrow-up" style="color: var(--danger);"></i>
+                Food Waste Details
+            </div>
+            <a href="{{ url_for('waste.index') }}" class="btn btn-outline btn-sm">
+                <i class="fa-solid fa-arrow-left"></i> Back to Waste Log
+            </a>
+        </div>
+
+        <form method="POST">
+            {{ form.hidden_tag() }}
+
+            <div class="form-group">
+                <label class="form-label" for="food_item_id">Food Item *</label>
+                {{ form.food_item_id(class="form-control", id="food_item_id", required=True) }}
+                <div class="form-help">Select the item that was discarded.</div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label" for="quantity">Quantity Wasted *</label>
+                    {{ form.quantity(class="form-control", id="quantity", placeholder="e.g. 1.5", step="0.1", required=True) }}
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="reason">Primary Reason *</label>
+                    {{ form.reason(class="form-control", id="reason", required=True) }}
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="notes">Incident Notes & Corrective Action</label>
+                {{ form.notes(class="form-control", id="notes", rows="3", placeholder="e.g. Fridge temperature fluctuation caused curdling...") }}
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-danger">
+                    <i class="fa-solid fa-trash-can"></i> Log Food Waste
+                </button>
+                <a href="{{ url_for('waste.index') }}" class="btn btn-outline">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

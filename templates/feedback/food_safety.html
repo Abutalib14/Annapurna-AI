@@ -1,0 +1,204 @@
+{% extends "base.html" %}
+
+{% block title %}Food Hygiene &amp; Safety{% endblock %}
+{% block page_title %}Food hygiene &amp; safety{% endblock %}
+{% block page_subtitle %}A practical checklist for receiving, preparing, storing, and sharing food safely.{% endblock %}
+
+{% block extra_head %}
+<style>
+    .safety-hero {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 22px;
+        margin-bottom: 18px;
+        padding: clamp(22px, 4vw, 34px);
+        border: 1px solid rgba(52, 211, 153, .28);
+        border-radius: var(--radius-lg);
+        background: var(--card-bg);
+        box-shadow: var(--shadow-sm);
+    }
+
+    .safety-kicker {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 10px;
+        color: var(--secondary);
+        font-size: .78rem;
+        font-weight: 700;
+        letter-spacing: .08em;
+        text-transform: uppercase;
+    }
+
+    .safety-hero h2 {
+        margin: 0 0 8px;
+        font-size: clamp(1.5rem, 3vw, 2.2rem);
+        line-height: 1.2;
+        text-wrap: balance;
+    }
+
+    .safety-hero p {
+        max-width: 680px;
+        margin: 0;
+        color: var(--text-muted);
+    }
+
+    .safety-mark {
+        display: grid;
+        width: 88px;
+        height: 88px;
+        place-items: center;
+        border: 1px solid rgba(52, 211, 153, .3);
+        border-radius: 26px;
+        background: rgba(52, 211, 153, .1);
+        color: var(--secondary);
+        font-size: 2rem;
+    }
+
+    .safety-rules {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px;
+    }
+
+    .safety-rule {
+        display: grid;
+        grid-template-columns: 42px minmax(0, 1fr);
+        gap: 14px;
+        padding: 18px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-md);
+        background: var(--card-bg);
+        box-shadow: var(--shadow-sm);
+    }
+
+    .safety-rule-number {
+        display: grid;
+        width: 38px;
+        height: 38px;
+        place-items: center;
+        border-radius: 12px;
+        background: var(--secondary-light);
+        color: var(--secondary);
+        font-weight: 700;
+    }
+
+    .safety-rule h3 {
+        margin: 0 0 5px;
+        font-size: 1rem;
+    }
+
+    .safety-rule p {
+        margin: 0;
+        color: var(--text-muted);
+        font-size: .92rem;
+    }
+
+    .safety-stop {
+        display: flex;
+        gap: 12px;
+        margin-top: 16px;
+        padding: 16px 18px;
+        border: 1px solid rgba(248, 113, 113, .32);
+        border-radius: var(--radius-md);
+        background: rgba(248, 113, 113, .08);
+        color: var(--text-dark);
+    }
+
+    .safety-stop i {
+        margin-top: 3px;
+        color: var(--danger);
+    }
+
+    .safety-stop p {
+        margin: 0;
+        color: var(--text-muted);
+    }
+
+    .safety-footnote {
+        margin: 14px 2px 0;
+        color: var(--text-muted);
+        font-size: .85rem;
+    }
+
+    .safety-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 18px;
+    }
+
+    @media (max-width: 720px) {
+        .safety-hero {
+            grid-template-columns: 1fr;
+        }
+
+        .safety-mark {
+            display: none;
+        }
+
+        .safety-rules {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="safety-hero" aria-labelledby="safety-heading">
+    <div>
+        <div class="safety-kicker"><i class="fa-solid fa-shield-heart" aria-hidden="true"></i> Every hand matters</div>
+        <h2 id="safety-heading">Keep food safe from delivery to serving.</h2>
+        <p>Use these everyday controls at each handoff. If a food’s safety is uncertain, stop serving it and ask the responsible kitchen lead.</p>
+        <div class="safety-actions">
+            <a class="btn btn-primary" href="{{ url_for('feedback.submit_feedback') }}">Report a food-safety concern</a>
+            {% if current_user.role in ['staff', 'manager', 'admin'] %}
+            <a class="btn btn-secondary" href="{{ url_for('meals.index') }}">Open meal operations</a>
+            {% endif %}
+        </div>
+    </div>
+    <div class="safety-mark" aria-hidden="true"><i class="fa-solid fa-hand-sparkles"></i></div>
+</section>
+
+<div class="safety-rules">
+    <article class="safety-rule">
+        <span class="safety-rule-number">01</span>
+        <div><h3>Wash hands; stay well</h3><p>Wash with soap and safe running water before handling food and after restroom use, raw food, waste, cleaning, or touching your face or phone. Gloves do not replace handwashing. Report illness to the supervisor and do not handle food when unwell.</p></div>
+    </article>
+    <article class="safety-rule">
+        <span class="safety-rule-number">02</span>
+        <div><h3>Keep raw and ready-to-eat foods apart</h3><p>Use clean, separate boards and utensils. Store raw items below cooked or ready-to-eat food, and prevent drips, hands, and shared tools from transferring contamination.</p></div>
+    </article>
+    <article class="safety-rule">
+        <span class="safety-rule-number">03</span>
+        <div><h3>Control time and temperature</h3><p>Keep chilled foods cold and hot foods hot. Use a clean, working food thermometer and follow your local authority’s cooking, cooling, reheating, and holding limits. Do not rely on smell or appearance to judge safety.</p></div>
+    </article>
+    <article class="safety-rule">
+        <span class="safety-rule-number">04</span>
+        <div><h3>Clean, then sanitize</h3><p>Clean food-contact surfaces between tasks, then sanitize with an approved product at its labelled concentration and contact time. Keep chemicals and cleaning tools away from food and utensils.</p></div>
+    </article>
+    <article class="safety-rule">
+        <span class="safety-rule-number">05</span>
+        <div><h3>Check deliveries and storage</h3><p>Reject damaged, leaking, contaminated, or improperly held deliveries. Label and date stored food, protect it from pests and contact with floors, and use older safe stock first.</p></div>
+    </article>
+    <article class="safety-rule">
+        <span class="safety-rule-number">06</span>
+        <div><h3>Protect people with allergies</h3><p>Check ingredient information, keep allergen-containing foods and tools separate, and clean equipment before preparing an allergy-sensitive meal. Never guess about ingredients; ask the kitchen lead.</p></div>
+    </article>
+    <article class="safety-rule">
+        <span class="safety-rule-number">07</span>
+        <div><h3>Make surplus handoffs safe</h3><p>Only offer food cleared by responsible staff. Keep it under the required holding conditions, label known ingredients and allergens, and complete pickup within the approved window. A deadline alone does not guarantee safety.</p></div>
+    </article>
+    <article class="safety-rule">
+        <span class="safety-rule-number">08</span>
+        <div><h3>Stop and report concerns</h3><p>Separate suspect food so it cannot be served, tell the kitchen lead promptly, and record what happened. Never taste-test food to decide whether it is safe.</p></div>
+    </article>
+</div>
+
+<div class="safety-stop" role="note">
+    <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+    <p><strong>When in doubt, do not serve.</strong> Follow applicable local food-safety laws and your organization's approved procedures; these reminders do not replace required training or official guidance.</p>
+</div>
+<p class="safety-footnote">For concerns that need follow-up, submit a report through <a href="{{ url_for('feedback.submit_feedback') }}">Feedback &amp; Complaints</a>. For an immediate risk, notify the responsible staff member directly.</p>
+{% endblock %}

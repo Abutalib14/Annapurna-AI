@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#173b2d">
+    <title>Sign in | Annapurna AI</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
+</head>
+<body>
+<main class="auth-shell">
+    <aside class="story-panel" aria-label="About Annapurna AI">
+        <a class="wordmark" href="{{ url_for('main.index') }}">
+            <span class="wordmark-icon"><i class="fa-solid fa-seedling" aria-hidden="true"></i></span>
+            <span>Annapurna <b>AI</b></span>
+        </a>
+        <div class="story-copy">
+            <p class="eyebrow"><span></span> Better food systems start here</p>
+            <h1>Make every<br>ingredient <em>count.</em></h1>
+            <p class="story-description">A clearer view of your kitchen, your stock, and the good food you can keep in circulation.</p>
+            <div class="impact-note">
+                <span class="impact-icon"><i class="fa-solid fa-heart" aria-hidden="true"></i></span>
+                <p><strong>For kitchens and NGOs</strong><br>One thoughtful place to manage food resources and reduce waste.</p>
+            </div>
+        </div>
+        <p class="panel-caption">Thoughtful food management, for a more generous future.</p>
+        <span class="panel-orbit orbit-one" aria-hidden="true"></span>
+        <span class="panel-orbit orbit-two" aria-hidden="true"></span>
+    </aside>
+
+    <section class="form-panel" aria-labelledby="form-title">
+        <div class="mobile-wordmark">
+            <a class="wordmark" href="{{ url_for('main.index') }}">
+                <span class="wordmark-icon"><i class="fa-solid fa-seedling" aria-hidden="true"></i></span>
+                <span>Annapurna <b>AI</b></span>
+            </a>
+        </div>
+        <div class="form-content">
+            <a class="back-link" href="{{ url_for('main.index') }}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Back to home</a>
+            <header class="form-heading">
+                <p class="eyebrow form-eyebrow">Welcome back</p>
+                <h2 id="form-title">Good to see you.</h2>
+                <p>Sign in to pick up where you left off.</p>
+            </header>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    <div class="flash-stack" role="status" aria-live="polite">
+                        {% for category, message in messages %}
+                            <div class="flash flash-{{ category if category in ['success', 'danger', 'warning', 'info'] else 'info' }}">
+                                <i class="fa-solid {% if category == 'success' %}fa-circle-check{% elif category == 'danger' %}fa-circle-exclamation{% else %}fa-circle-info{% endif %}" aria-hidden="true"></i>
+                                <span>{{ message }}</span>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endwith %}
+
+            <form method="POST" action="{{ url_for('auth.login') }}" class="auth-form">
+                {{ form.hidden_tag() }}
+
+                <div class="form-group">
+                    <label class="form-label" for="role">I’m signing in as</label>
+                    {{ form.role(class="form-control select-control", id="role", autocomplete="off") }}
+                    {% for error in form.role.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="email">Email address</label>
+                    <div class="input-wrap">
+                        <i class="fa-regular fa-envelope input-icon" aria-hidden="true"></i>
+                        {{ form.email(class="form-control", placeholder="you@example.com", id="email", autocomplete="email", required=True) }}
+                    </div>
+                    {% for error in form.email.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="password">Password</label>
+                    <div class="input-wrap">
+                        <i class="fa-solid fa-lock input-icon" aria-hidden="true"></i>
+                        {{ form.password(class="form-control", placeholder="Enter your password", id="password", autocomplete="current-password", required=True) }}
+                    </div>
+                    {% for error in form.password.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+                </div>
+
+                <label class="remember-row" for="remember_me">
+                    {{ form.remember_me(id="remember_me") }}
+                    <span class="custom-check" aria-hidden="true"></span>
+                    <span>Keep me signed in</span>
+                </label>
+
+                <button type="submit" class="btn-submit">Sign in <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button>
+            </form>
+
+            <div class="demo-note">
+                <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+                <p><strong>Trying the demo?</strong> Use <code>admin@annapurna.ai</code> with password <code>admin123</code>.</p>
+            </div>
+
+            <p class="auth-switch">New to Annapurna AI? <a href="{{ url_for('auth.register', role=selected_role if selected_role in ['staff', 'manager', 'admin', 'ngo', 'volunteer'] else 'staff') }}">Create an account</a></p>
+        </div>
+        <footer class="form-footer">Made for teams doing good with food.</footer>
+    </section>
+</main>
+</body>
+</html>

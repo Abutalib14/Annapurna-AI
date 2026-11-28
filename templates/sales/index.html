@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+
+{% block title %}Sales History{% endblock %}
+{% block page_title %}Sales & Order Tracking{% endblock %}
+{% block page_subtitle %}Review revenue, daily kitchen item consumption, and customer transactions{% endblock %}
+
+{% block topbar_actions %}
+<a href="{{ url_for('sales.add_sale') }}" class="btn btn-primary btn-sm">
+    <i class="fa-solid fa-plus"></i> Record New Sale
+</a>
+{% endblock %}
+
+{% block content %}
+<!-- Sales Revenue Summary Banner -->
+<div class="stats-grid" style="grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));">
+    <div class="stat-card">
+        <div class="stat-icon green">
+            <i class="fa-solid fa-indian-rupee-sign"></i>
+        </div>
+        <div class="stat-info">
+            <div class="stat-value">₹{{ "%.2f"|format(total_revenue) }}</div>
+            <div class="stat-label">Total Cumulative Revenue</div>
+        </div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-icon orange">
+            <i class="fa-solid fa-receipt"></i>
+        </div>
+        <div class="stat-info">
+            <div class="stat-value">{{ sales|length }}</div>
+            <div class="stat-label">Total Transactions Logged</div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <div class="card-title">
+            <i class="fa-solid fa-list-check" style="color: var(--secondary);"></i>
+            Transaction Register
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Date & Time</th>
+                    <th>Food Item</th>
+                    <th>Category</th>
+                    <th>Quantity Sold</th>
+                    <th>Unit Price</th>
+                    <th>Total Amount</th>
+                    <th>Notes</th>
+                    <th style="text-align: right;">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% if sales %}
+                    {% for sale in sales %}
+                    <tr>
+                        <td style="white-space: nowrap; font-size: 0.84rem; color: var(--text-muted);">
+                            {{ sale.sale_date.strftime('%d %b %Y, %I:%M %p') }}
+                        </td>
+                        <td><strong>{{ sale.food_item.name }}</strong></td>
+                        <td><span class="badge badge-info">{{ sale.food_item.category }}</span></td>
+                        <td><strong>{{ sale.quantity }}</strong> {{ sale.food_item.unit }}</td>
+                        <td>₹{{ "%.2f"|format(sale.unit_price) }}</td>
+                        <td>
+                            <strong style="color: var(--secondary); font-size: 0.95rem;">
+                                ₹{{ "%.2f"|format(sale.total_price) }}
+                            </strong>
+                        </td>
+                        <td style="color: var(--text-muted); font-size: 0.84rem;">{{ sale.notes or '-' }}</td>
+                        <td style="text-align: right;">
+                            <form method="POST" action="{{ url_for('sales.delete_sale', sale_id=sale.id) }}" onsubmit="return confirm('Delete this sale record?');" style="display: inline;">
+                                <button type="submit" class="btn btn-danger btn-sm" title="Delete record">
+                                    <i class="fa-solid fa-trash"></i>
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                {% else %}
+                    <tr>
+                        <td colspan="8" style="text-align: center; padding: 36px; color: var(--text-muted);">
+                            No sales transactions recorded yet.
+                        </td>
+                    </tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

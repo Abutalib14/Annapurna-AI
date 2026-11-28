@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }}{% endblock %}
+{% block page_title %}{{ title }}{% endblock %}
+{% block page_subtitle %}Define ingredient specifications, measurement units, and safety stock levels{% endblock %}
+
+{% block content %}
+<div style="max-width: 680px; margin: 0 auto;">
+    <div class="card">
+        <div class="card-header">
+            <div class="card-title">
+                <i class="fa-solid fa-bowl-food" style="color: var(--primary);"></i>
+                Food Item Attributes
+            </div>
+            <a href="{{ url_for('inventory.food_items') }}" class="btn btn-outline btn-sm">
+                <i class="fa-solid fa-arrow-left"></i> Back to Catalog
+            </a>
+        </div>
+
+        <form method="POST">
+            {{ form.hidden_tag() }}
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label" for="name">Item Name *</label>
+                    {{ form.name(class="form-control", id="name", placeholder="e.g. Basmati Rice (Premium)", required=True) }}
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="category">Category *</label>
+                    {{ form.category(class="form-control", id="category", required=True) }}
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label" for="unit">Measurement Unit *</label>
+                    {{ form.unit(class="form-control", id="unit", placeholder="e.g. kg, litre, pieces", required=True) }}
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="unit_price">Unit Price (₹) *</label>
+                    {{ form.unit_price(class="form-control", id="unit_price", placeholder="e.g. 85.0", step="0.5", required=True) }}
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="minimum_stock">Minimum Safety Stock Level</label>
+                {{ form.minimum_stock(class="form-control", id="minimum_stock", placeholder="e.g. 50.0", step="0.1") }}
+                <div class="form-help">When total available inventory falls below this amount, a low-stock alert triggers.</div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="description">Description & Storage Notes</label>
+                {{ form.description(class="form-control", id="description", rows="3", placeholder="Optional notes regarding supplier preferences, brand, or shelf life...") }}
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">
+                    <i class="fa-solid fa-floppy-disk"></i> Save Item
+                </button>
+                <a href="{{ url_for('inventory.food_items') }}" class="btn btn-outline">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

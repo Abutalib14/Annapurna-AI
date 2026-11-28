@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+
+{% block title %}Meal Plan Created{% endblock %}
+{% block page_title %}Meal Plan Created{% endblock %}
+{% block page_subtitle %}The recommendation is recorded with its settings snapshot and can be overridden only by management.{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width:760px; margin:0 auto;">
+    <div class="glass-banner glass-banner-success" style="margin-bottom:20px;">
+        <strong>{{ plan.recommended_prep_qty }} meals recommended</strong>
+        <span> = ceil({{ plan.expected_headcount }} expected × (1 + {{ plan.buffer_percent }}% buffer)).</span>
+    </div>
+    <div class="stats-grid">
+        <div class="stat-card"><div class="stat-info"><div class="stat-value">{{ plan.meal_date.strftime('%d %b') }}</div><div class="stat-label">{{ plan.meal_slot|capitalize }} · {{ plan.day_type|capitalize }}</div></div></div>
+        <div class="stat-card"><div class="stat-info"><div class="stat-value">{{ plan.expected_headcount }}</div><div class="stat-label">Expected headcount</div></div></div>
+        <div class="stat-card"><div class="stat-info"><div class="stat-value">{{ plan.approved_prep_qty }}</div><div class="stat-label">Approved preparation</div></div></div>
+    </div>
+    {% for insight in insights %}
+        <div class="glass-banner glass-banner-warning" style="margin-bottom:12px;">
+            <strong>{{ insight.title }}</strong><p>{{ insight.text }}</p>
+            <small>Supported by {{ insight.evidence_count }} of {{ insight.sample_size }} comparable meals.</small>
+        </div>
+    {% endfor %}
+    <div class="form-actions">
+        <a class="btn btn-primary" href="{{ url_for('meals.plan_detail', plan_id=plan.id) }}">Open plan</a>
+        <a class="btn btn-outline" href="{{ url_for('meals.create_plan') }}">Plan another meal</a>
+    </div>
+</div>
+{% endblock %}

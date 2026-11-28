@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+
+{% block title %}Low Stock Alerts{% endblock %}
+{% block page_title %}Low Stock Alert Monitor{% endblock %}
+{% block page_subtitle %}Critical stock depletion warnings requiring re-order or supplier coordination{% endblock %}
+
+{% block topbar_actions %}
+<a href="{{ url_for('inventory.add_inventory') }}" class="btn btn-primary btn-sm">
+    <i class="fa-solid fa-plus"></i> Add Stock Now
+</a>
+<a href="{{ url_for('suppliers.index') }}" class="btn btn-secondary btn-sm">
+    <i class="fa-solid fa-truck"></i> View Suppliers
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <div class="card-title" style="color: var(--danger);">
+            <i class="fa-solid fa-triangle-exclamation"></i>
+            Items Below Safety Threshold
+        </div>
+        <div>
+            Total Low Items: <strong>{{ low_items|length }}</strong>
+        </div>
+    </div>
+
+    {% if low_items %}
+    <div class="glass-banner glass-banner-warning" style="margin-bottom: 20px; font-size: 0.88rem; display: flex; align-items: center; gap: 10px;">
+        <i class="fa-solid fa-triangle-exclamation" style="font-size: 1.2rem;"></i>
+        <div>
+            <strong>Reorder Attention Required:</strong> The items listed below currently have combined stock less than their configured minimum threshold. Contact your suppliers to prevent kitchen stock-outs.
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Food Item</th>
+                    <th>Category</th>
+                    <th>Current Total Qty</th>
+                    <th>Required Minimum</th>
+                    <th>Deficit Shortage</th>
+                    <th>Standard Price</th>
+                    <th style="text-align: right;">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for entry in low_items %}
+                <tr style="background: rgba(239, 68, 68, 0.08);">
+                    <td>
+                        <strong style="color: #FECACA;">{{ entry.item.name }}</strong>
+                    </td>
+                    <td>
+                        <span class="badge badge-secondary">{{ entry.item.category }}</span>
+                    </td>
+                    <td>
+                        <span class="badge badge-danger">
+                            {{ entry.current_qty }} {{ entry.item.unit }}
+                        </span>
+                    </td>
+                    <td>
+                        <strong>{{ entry.item.minimum_stock }}</strong> {{ entry.item.unit }}
+                    </td>
+                    <td>
+                        <strong style="color: var(--danger);">
+                            -{{ entry.deficit }} {{ entry.item.unit }}
+                        </strong>
+                    </td>
+                    <td>₹{{ "%.2f"|format(entry.item.unit_price) }} / {{ entry.item.unit }}</td>
+                    <td style="text-align: right;">
+                        <a href="{{ url_for('inventory.add_inventory') }}" class="btn btn-primary btn-sm">
+                            <i class="fa-solid fa-truck-ramp-box"></i> Reorder Stock
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div style="text-align: center; padding: 48px 24px; color: var(--secondary);">
+        <i class="fa-solid fa-shield-heart" style="font-size: 3rem; margin-bottom: 12px; color: #34D399;"></i>
+        <h3 style="font-size: 1.2rem; color: #A7F3D0;">Zero Low-Stock Alerts!</h3>
+        <p style="color: var(--text-muted); font-size: 0.9rem; margin-top: 6px;">
+            All food ingredients currently meet or exceed their configured safety reserve quantities.
+        </p>
+        <a href="{{ url_for('inventory.index') }}" class="btn btn-secondary btn-sm" style="margin-top: 16px;">
+            <i class="fa-solid fa-boxes-stacked"></i> Review Full Inventory
+        </a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

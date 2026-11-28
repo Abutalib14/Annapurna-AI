@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+
+{% block title %}Waste & Compost{% endblock %}
+{% block page_title %}Meal Waste &amp; Compost{% endblock %}
+{% block page_subtitle %}Separate surplus outcomes from verified donations and existing ingredient-waste records.{% endblock %}
+
+{% block content %}
+<div class="glass-banner glass-banner-neutral" style="margin-bottom:20px;">Meal counts are shown as meals; ingredient waste is still tracked separately in kilograms or the ingredient's stored unit. A verified pickup is not also counted as waste.</div>
+<div class="card">
+    <div class="card-header"><div class="card-title"><i class="fa-solid fa-recycle" style="color:var(--secondary);"></i> Meal surplus outcomes</div></div>
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead><tr><th>Meal date</th><th>Quantity</th><th>Outcome</th><th>Reason</th><th>Staff</th><th>Recorded</th></tr></thead>
+            <tbody>
+            {% for outcome in outcomes %}
+                <tr>
+                    <td><a href="{{ url_for('meals.plan_detail', plan_id=outcome.meal_plan_id) }}">{{ outcome.meal_plan.meal_date.strftime('%d %b %Y') }} · {{ outcome.meal_plan.meal_slot|capitalize }}</a></td>
+                    <td>{{ outcome.quantity }} meals</td>
+                    <td>{{ outcome.outcome|replace('_', ' ')|capitalize }}</td>
+                    <td>{{ outcome.reason|replace('_', ' ')|capitalize }}</td>
+                    <td>{{ outcome.actor.username }}</td>
+                    <td>{{ outcome.created_at.strftime('%d %b %Y, %H:%M') }} UTC</td>
+                </tr>
+            {% else %}
+                <tr><td colspan="6" style="text-align:center; padding:32px; color:var(--text-muted);">No meal surplus outcomes recorded.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

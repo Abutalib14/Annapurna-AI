@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+
+{% block title %}Waste Log{% endblock %}
+{% block page_title %}Food Waste & Spoilage Log{% endblock %}
+{% block page_subtitle %}Audit discarded ingredients, expiry losses, and identify reduction opportunities{% endblock %}
+
+{% block topbar_actions %}
+<a href="{{ url_for('waste.add_waste') }}" class="btn btn-danger btn-sm">
+    <i class="fa-solid fa-plus"></i> Log Discarded Food
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <div class="card-title">
+            <i class="fa-solid fa-trash-can" style="color: var(--danger);"></i>
+            Waste Tracking Logbook
+        </div>
+        <div style="font-size: 0.85rem; color: var(--text-muted);">
+            Total Incidents: <strong>{{ waste_records|length }}</strong>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Date & Time</th>
+                    <th>Food Item</th>
+                    <th>Category</th>
+                    <th>Quantity Wasted</th>
+                    <th>Reason</th>
+                    <th>Inspector Notes</th>
+                    <th style="text-align: right;">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% if waste_records %}
+                    {% for w in waste_records %}
+                    <tr>
+                        <td style="white-space: nowrap; font-size: 0.84rem; color: var(--text-muted);">
+                            {{ w.waste_date.strftime('%d %b %Y, %I:%M %p') }}
+                        </td>
+                        <td><strong>{{ w.food_item.name }}</strong></td>
+                        <td><span class="badge badge-secondary">{{ w.food_item.category }}</span></td>
+                        <td><strong style="color: #FCA5A5;">{{ w.quantity }}</strong> {{ w.food_item.unit }}</td>
+                        <td>
+                            {% if w.reason == 'Expired' %}
+                                <span class="badge badge-danger">Expired</span>
+                            {% elif w.reason == 'Spoiled' %}
+                                <span class="badge badge-warning">Spoiled</span>
+                            {% elif w.reason == 'Overcooked' %}
+                                <span class="badge badge-info">Overcooked</span>
+                            {% elif w.reason == 'Damaged' %}
+                                <span class="badge badge-danger">Damaged</span>
+                            {% else %}
+                                <span class="badge badge-secondary">{{ w.reason }}</span>
+                            {% endif %}
+                        </td>
+                        <td style="color: var(--text-muted); font-size: 0.84rem;">{{ w.notes or '-' }}</td>
+                        <td style="text-align: right;">
+                            <form method="POST" action="{{ url_for('waste.delete_waste', waste_id=w.id) }}" onsubmit="return confirm('Delete this waste entry?');" style="display: inline;">
+                                <button type="submit" class="btn btn-danger btn-sm" title="Delete record">
+                                    <i class="fa-solid fa-trash"></i>
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                {% else %}
+                    <tr>
+                        <td colspan="7" style="text-align: center; padding: 36px; color: var(--text-muted);">
+                            <i class="fa-solid fa-leaf" style="font-size: 2.2rem; margin-bottom: 8px; color: var(--secondary);"></i>
+                            <p>No food waste recorded yet. Excellent kitchen discipline!</p>
+                        </td>
+                    </tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+
+{% block title %}Suppliers{% endblock %}
+{% block page_title %}Food Suppliers Directory{% endblock %}
+{% block page_subtitle %}Manage trusted farm vendors, grain distributors, and dairy partners{% endblock %}
+
+{% block topbar_actions %}
+<a href="{{ url_for('suppliers.add_supplier') }}" class="btn btn-primary btn-sm">
+    <i class="fa-solid fa-plus"></i> Add New Supplier
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <div class="card-title">
+            <i class="fa-solid fa-truck" style="color: var(--secondary);"></i>
+            Registered Vendors ({{ suppliers|length }} suppliers)
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Supplier / Company</th>
+                    <th>Contact Person</th>
+                    <th>Email</th>
+                    <th>Phone</th>
+                    <th>Address / Mandi</th>
+                    <th>Status</th>
+                    <th style="text-align: right;">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% if suppliers %}
+                    {% for s in suppliers %}
+                    <tr>
+                        <td><strong>{{ s.name }}</strong></td>
+                        <td>{{ s.contact_person or '-' }}</td>
+                        <td>
+                            {% if s.email %}
+                                <a href="mailto:{{ s.email }}" style="color: var(--text-dark);">{{ s.email }}</a>
+                            {% else %}
+                                -
+                            {% endif %}
+                        </td>
+                        <td>{{ s.phone or '-' }}</td>
+                        <td style="color: var(--text-muted); font-size: 0.84rem;">{{ s.address or '-' }}</td>
+                        <td>
+                            {% if s.is_active %}
+                                <span class="badge badge-success">Active</span>
+                            {% else %}
+                                <span class="badge badge-secondary">Inactive</span>
+                            {% endif %}
+                        </td>
+                        <td style="text-align: right;">
+                            <div style="display: inline-flex; gap: 6px;">
+                                <a href="{{ url_for('suppliers.edit_supplier', supplier_id=s.id) }}" class="btn btn-outline btn-sm">
+                                    <i class="fa-solid fa-pen-to-square"></i> Edit
+                                </a>
+                                {% if s.is_active %}
+                                <form method="POST" action="{{ url_for('suppliers.delete_supplier', supplier_id=s.id) }}" onsubmit="return confirm('Deactivate {{ s.name }}?');" style="display: inline;">
+                                    <button type="submit" class="btn btn-danger btn-sm" title="Deactivate">
+                                        <i class="fa-solid fa-ban"></i>
+                                    </button>
+                                </form>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                {% else %}
+                    <tr>
+                        <td colspan="7" style="text-align: center; padding: 32px; color: var(--text-muted);">
+                            No suppliers registered yet.
+                        </td>
+                    </tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

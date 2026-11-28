@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+
+{% block title %}Meal System Settings{% endblock %}
+{% block page_title %}Meal &amp; Safety Settings{% endblock %}
+{% block page_subtitle %}Only managers and administrators can change defaults; every update is recorded in the audit log.{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width:860px;">
+    <div class="card-header"><div class="card-title"><i class="fa-solid fa-sliders" style="color:var(--primary);"></i> Operational defaults</div></div>
+    <form method="POST">
+        {{ form.hidden_tag() }}
+        <div class="form-row">
+            {% for field in [form.default_buffer_percent, form.maximum_buffer_percent, form.surplus_threshold, form.pickup_window_minutes, form.backup_alert_minutes, form.historical_min_sample_size] %}
+            <div class="form-group">
+                <label class="form-label" for="{{ field.id }}">{{ field.label.text }}</label>
+                {{ field(class="form-control", min="0", required=True) }}
+                {% for error in field.errors %}<div class="form-help" style="color:#FCA5A5;">{{ error }}</div>{% endfor %}
+            </div>
+            {% endfor %}
+        </div>
+        <div class="glass-banner glass-banner-neutral">Buffer may not exceed its configured maximum. Backup alerts must be scheduled before pickup deadlines. Saved meal plans and batches retain their original settings.</div>
+        <div class="form-actions">{{ form.submit(class="btn btn-primary") }}</div>
+    </form>
+</div>
+{% endblock %}

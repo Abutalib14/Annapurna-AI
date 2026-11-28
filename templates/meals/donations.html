@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+
+{% block title %}NGO Donations{% endblock %}
+{% block page_title %}Surplus &amp; NGO Donations{% endblock %}
+{% block page_subtitle %}Track food safety, pickup deadlines, and verified collections.{% endblock %}
+
+{% block content %}
+<div class="glass-banner glass-banner-neutral" style="margin-bottom:20px;">
+    <strong>Food safety:</strong> deadline timers are operational controls, not a guarantee of safe food. Follow local food-safety requirements and verify holding conditions before every handoff.
+</div>
+<div class="card">
+    <div class="card-header">
+        <div class="card-title"><i class="fa-solid fa-handshake-angle" style="color:var(--secondary);"></i> Donation batches</div>
+        <span class="badge badge-info">{{ batches|length }} total</span>
+    </div>
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead><tr><th>Meal / deadline</th><th>Quantity</th><th>Category &amp; holding</th><th>Accepted by</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody>
+            {% for row in batches %}
+                {% set batch = row.batch %}
+                <tr>
+                    <td>
+                        <strong>{{ batch.meal_plan.meal_slot|capitalize }} · {{ batch.meal_plan.meal_date.strftime('%d %b') }}</strong><br>
+                        <small>{{ batch.pickup_deadline.strftime('%d %b %Y, %H:%M') }} UTC</small>
+                        {% if batch.status in ['pending', 'accepted', 'backup_alert'] %}
+                            <br><span class="badge deadline-countdown {% if row.minutes_remaining <= batch.backup_alert_minutes %}badge-warning{% else %}badge-info{% endif %}" data-deadline="{{ batch.pickup_deadline.isoformat() }}Z">{{ row.minutes_remaining }} min remaining</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ batch.quantity }} meals</td>
+                    <td>{{ batch.food_category }}<br><small>{{ batch.storage_condition }}</small></td>
+                    <td>{% if batch.accepted_by %}{{ batch.accepted_by.username }}{% else %}<span style="color:var(--text-muted);">Not accepted</span>{% endif %}</td>
+                    <td>
+                        {% if batch.status == 'picked_up' %}<span class="badge badge-success">Picked up</span>
+                        {% elif batch.status == 'expired' %}<span class="badge badge-danger">Expired</span>
+                        {% elif batch.status == 'backup_alert' %}<span class="badge badge-warning">Backup alert</span>
+                        {% elif batch.status == 'accepted' %}<span class="badge badge-info">Accepted</span>
+                        {% else %}<span class="badge badge-secondary">Pending</span>{% endif %}
+                    </td>
+                    <td>
+                        {% if current_user.role in ['ngo', 'volunteer'] and batch.status in ['pending', 'backup_alert'] and not batch.accepted_by %}
+                        <form method="POST" action="{{ url_for('meals.accept_donation', batch_id=batch.id) }}" onsubmit="return confirm('Accept this donation for pickup before the deadline?');">
+                            {{ action_form.hidden_tag() }}
+                            <button class="btn btn-primary btn-sm" type="submit">Accept for pickup</button>
+                        </form>
+                        {% elif current_user.role in ['staff', 'manager', 'admin'] and batch.status in ['accepted', 'backup_alert'] and batch.accepted_by %}
+                        <form method="POST" action="{{ url_for('meals.confirm_pickup', batch_id=batch.id) }}" onsubmit="return confirm('Confirm that the NGO physically collected this batch now?');">
+                            {{ action_form.hidden_tag() }}
+                            <button class="btn btn-secondary btn-sm" type="submit">Confirm pickup</button>
+                        </form>
+                        {% elif batch.status == 'expired' and current_user.role in ['staff', 'manager', 'admin'] %}
+                        <a class="btn btn-outline btn-sm" href="{{ url_for('meals.record_outcome', plan_id=batch.meal_plan_id, batch_id=batch.id) }}">Record outcome</a>
+                        {% elif batch.status == 'picked_up' %}
+                        <small>Verified {{ batch.picked_up_at.strftime('%d %b %Y, %H:%M') }} UTC</small>
+                        {% else %}<span style="color:var(--text-muted);">No action available</span>{% endif %}
+                    </td>
+                </tr>
+            {% else %}
+                <tr><td colspan="6" style="text-align:center; padding:32px; color:var(--text-muted);">No eligible surplus batches. A batch appears only after staff record meal results and confirm food safety.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.querySelectorAll('.deadline-countdown').forEach(function (element) {
+    const deadline = new Date(element.dataset.deadline).getTime();
+    function updateCountdown() {
+        const seconds = Math.max(0, Math.floor((deadline - Date.now()) / 1000));
+        if (seconds === 0) {
+            element.textContent = 'Deadline reached — refresh to update status';
+            return;
+        }
+        element.textContent = Math.ceil(seconds / 60) + ' min remaining';
+    }
+    updateCountdown();
+    window.setInterval(updateCountdown, 1000);
+});
+</script>
+{% endblock %}

@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+
+{% block title %}Stock Insights{% endblock %}
+{% block page_title %}Stock Planning Insights{% endblock %}
+{% block page_subtitle %}Recommendations based on your recorded sales and current inventory{% endblock %}
+
+{% block topbar_actions %}
+<a href="{{ url_for('ai.forecast') }}" class="btn btn-primary btn-sm">
+    <i class="fa-solid fa-chart-line"></i> View 30-Day Stock Forecast
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <div class="card-title"><i class="fa-solid fa-lightbulb" style="color:var(--primary);"></i> Recommended next steps</div>
+        <span class="badge badge-secondary">Based on {{ stock_forecast.history_days }} days of records</span>
+    </div>
+    <div class="stats-grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr));">
+        {% for insight in insights %}
+        <article class="card" style="margin:0;padding:18px;border-left:3px solid var(--primary);">
+            <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;">
+                <i class="fa-solid {{ insight.icon }}" aria-hidden="true" style="color:#FF9466;font-size:1.15rem;"></i>
+                <h2 style="font-size:1rem;">{{ insight.title }}</h2>
+            </div>
+            <p style="color:var(--text-muted);font-size:.86rem;line-height:1.55;">{{ insight.text }}</p>
+        </article>
+        {% endfor %}
+    </div>
+</div>
+
+<div class="glass-banner glass-banner-neutral">
+    <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+    Estimates are based on recorded sales quantities and inventory records. They do not account for unrecorded usage, supplier lead times, expiry, or upcoming events. Verify stock before ordering.
+</div>
+{% endblock %}

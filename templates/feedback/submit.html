@@ -1,0 +1,241 @@
+{% extends "base.html" %}
+
+{% block title %}Feedback &amp; Complaints{% endblock %}
+{% block page_title %}Your voice matters{% endblock %}
+{% block page_subtitle %}Share an idea, report a concern, or leave a review for the team.{% endblock %}
+
+{% block extra_head %}
+<style>
+    .feedback-layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1.05fr) minmax(280px, .75fr);
+        gap: 20px;
+        align-items: start;
+    }
+
+    .feedback-panel,
+    .feedback-entry,
+    .feedback-note {
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        background: var(--card-bg);
+        box-shadow: var(--shadow-sm);
+    }
+
+    .feedback-panel {
+        padding: clamp(20px, 3vw, 30px);
+    }
+
+    .feedback-intro {
+        display: flex;
+        gap: 14px;
+        align-items: flex-start;
+        margin-bottom: 22px;
+    }
+
+    .feedback-icon {
+        display: grid;
+        width: 46px;
+        height: 46px;
+        flex: 0 0 46px;
+        place-items: center;
+        border-radius: 14px;
+        background: var(--primary-light);
+        color: var(--primary);
+        font-size: 1.2rem;
+    }
+
+    .feedback-intro h2,
+    .feedback-panel h2 {
+        margin: 0 0 6px;
+        font-size: 1.25rem;
+    }
+
+    .feedback-intro p,
+    .feedback-help,
+    .feedback-note p {
+        margin: 0;
+        color: var(--text-muted);
+    }
+
+    .feedback-form {
+        display: grid;
+        gap: 16px;
+    }
+
+    .feedback-form .form-group {
+        margin: 0;
+    }
+
+    .feedback-form textarea {
+        min-height: 150px;
+        resize: vertical;
+    }
+
+    .feedback-help {
+        margin-top: 6px;
+        font-size: .85rem;
+    }
+
+    .field-errors {
+        margin-top: 5px;
+        color: var(--danger);
+        font-size: .85rem;
+    }
+
+    .feedback-note {
+        padding: 18px;
+        border-color: rgba(251, 191, 36, .35);
+        background: rgba(251, 191, 36, .08);
+    }
+
+    .feedback-note strong {
+        display: flex;
+        gap: 9px;
+        align-items: center;
+        margin-bottom: 7px;
+        color: var(--warning);
+    }
+
+    .feedback-note a {
+        color: var(--warning);
+        text-decoration: underline;
+        text-underline-offset: 3px;
+    }
+
+    .feedback-history {
+        display: grid;
+        gap: 12px;
+        margin-top: 16px;
+    }
+
+    .feedback-entry {
+        padding: 16px;
+    }
+
+    .feedback-entry-head {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        align-items: flex-start;
+        margin-bottom: 8px;
+    }
+
+    .feedback-entry h3 {
+        margin: 0;
+        font-size: 1rem;
+        overflow-wrap: anywhere;
+    }
+
+    .feedback-entry p {
+        margin: 8px 0;
+        color: var(--text-muted);
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+    }
+
+    .feedback-meta {
+        color: var(--text-muted);
+        font-size: .82rem;
+    }
+
+    .feedback-response {
+        margin-top: 12px;
+        padding: 12px;
+        border-radius: var(--radius-sm);
+        background: rgba(52, 211, 153, .08);
+        color: var(--text-dark);
+    }
+
+    .feedback-empty {
+        padding: 22px;
+        border: 1px dashed var(--border);
+        border-radius: var(--radius-md);
+        color: var(--text-muted);
+        text-align: center;
+    }
+
+    @media (max-width: 860px) {
+        .feedback-layout {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="feedback-layout">
+    <section class="feedback-panel" aria-labelledby="feedback-form-heading">
+        <div class="feedback-intro">
+            <span class="feedback-icon" aria-hidden="true"><i class="fa-solid fa-comment-dots"></i></span>
+            <div>
+                <h2 id="feedback-form-heading">Send a message</h2>
+                <p>Your message is private to you and the review team. You can check its progress below.</p>
+            </div>
+        </div>
+
+        <form method="POST" class="feedback-form">
+            {{ form.hidden_tag() }}
+            <div class="form-group">
+                {{ form.kind.label(class="form-label") }}
+                {{ form.kind(class="form-control") }}
+                {% for error in form.kind.errors %}<div class="field-errors">{{ error }}</div>{% endfor %}
+            </div>
+            <div class="form-group">
+                {{ form.subject.label(class="form-label") }}
+                {{ form.subject(class="form-control", placeholder="A short, clear subject", maxlength="120") }}
+                {% for error in form.subject.errors %}<div class="field-errors">{{ error }}</div>{% endfor %}
+            </div>
+            <div class="form-group">
+                {{ form.rating.label(class="form-label") }}
+                {{ form.rating(class="form-control") }}
+                <p class="feedback-help">A rating is required when you choose "Review"; it is optional for other messages.</p>
+                {% for error in form.rating.errors %}<div class="field-errors">{{ error }}</div>{% endfor %}
+            </div>
+            <div class="form-group">
+                {{ form.message.label(class="form-label") }}
+                {{ form.message(class="form-control", rows="6", maxlength="4000", placeholder="Include what happened, where, and when if it helps us follow up.") }}
+                {% for error in form.message.errors %}<div class="field-errors">{{ error }}</div>{% endfor %}
+            </div>
+            {{ form.submit(class="btn btn-primary") }}
+        </form>
+    </section>
+
+    <aside>
+        <div class="feedback-note" role="note">
+            <strong><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Is someone at immediate risk?</strong>
+            <p>Do not wait for an online response. Stop serving the food and alert the kitchen manager or responsible staff member now. Use this form to document the concern afterward.</p>
+            <p style="margin-top:10px;"><a href="{{ url_for('feedback.food_safety') }}">Read the food safety rules</a></p>
+        </div>
+
+        <section class="feedback-panel" style="margin-top:16px;" aria-labelledby="your-feedback-heading">
+            <h2 id="your-feedback-heading">Your recent messages</h2>
+            <p class="feedback-help">Only you can see your submissions and the team’s response.</p>
+            {% if submissions %}
+            <div class="feedback-history">
+                {% for entry in submissions %}
+                <article class="feedback-entry">
+                    <div class="feedback-entry-head">
+                        <div>
+                            <h3>{{ entry.subject }}</h3>
+                            <span class="feedback-meta">{{ entry.kind|replace('_', ' ')|title }}{% if entry.rating %} · {{ entry.rating }}/5{% endif %}</span>
+                        </div>
+                        <span class="badge {% if entry.status == 'resolved' %}badge-success{% elif entry.status == 'in_review' %}badge-warning{% else %}badge-info{% endif %}">
+                            {{ entry.status|replace('_', ' ')|title }}
+                        </span>
+                    </div>
+                    <p>{{ entry.message }}</p>
+                    <div class="feedback-meta">{{ entry.created_at.strftime('%d %b %Y, %H:%M') }}</div>
+                    {% if entry.staff_response %}
+                    <div class="feedback-response"><strong>Team response:</strong> {{ entry.staff_response }}</div>
+                    {% endif %}
+                </article>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="feedback-empty" style="margin-top:14px;">No messages yet. Your feedback helps us improve.</div>
+            {% endif %}
+        </section>
+    </aside>
+</div>
+{% endblock %}

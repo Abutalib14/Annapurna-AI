@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+
+{% block title %}Record Consumption{% endblock %}
+{% block page_title %}Record Actual Meal Results{% endblock %}
+{% block page_subtitle %}{{ plan.meal_date.strftime('%d %b %Y') }} · {{ plan.meal_slot|capitalize }} · Approved preparation {{ plan.approved_prep_qty }} meals{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width:760px; margin:0 auto;">
+    <form method="POST">
+        {{ form.hidden_tag() }}
+        <div class="form-row">
+            {% for field in [form.actual_prepared_qty, form.actual_attendance, form.actual_meals_consumed, form.remaining_meals, form.actual_demand] %}
+            <div class="form-group">
+                <label class="form-label" for="{{ field.id }}">{{ field.label.text }}</label>
+                {{ field(class="form-control", min="0", max="100000", required=True) }}
+                {% for error in field.errors %}<div class="form-help" style="color:#FCA5A5;">{{ error }}</div>{% endfor %}
+            </div>
+            {% endfor %}
+        </div>
+        <p class="form-help">Meals consumed plus remaining must equal meals prepared. Demand above approved preparation is recorded as a shortage; remaining meals are tracked separately.</p>
+        <div class="form-actions">
+            {{ form.submit(class="btn btn-primary") }}
+            <a href="{{ url_for('meals.plan_detail', plan_id=plan.id) }}" class="btn btn-outline">Cancel</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

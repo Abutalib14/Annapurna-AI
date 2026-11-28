@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+
+{% block title %}Plan a Meal{% endblock %}
+{% block page_title %}Plan a Meal{% endblock %}
+{% block page_subtitle %}Recommendations use a configurable buffer and historical records; staff remain in control of the final quantity.{% endblock %}
+
+{% block content %}
+<div class="form-row" style="align-items:start;">
+    <section class="card">
+        <div class="card-header">
+            <div class="card-title"><i class="fa-solid fa-bowl-food" style="color:var(--primary);"></i> Preparation Estimate</div>
+            <a href="{{ url_for('meals.index') }}" class="btn btn-outline btn-sm">All plans</a>
+        </div>
+        <form method="POST">
+            {{ form.hidden_tag() }}
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label" for="meal_date">{{ form.meal_date.label.text }}</label>
+                    {{ form.meal_date(class="form-control", id="meal_date", required=True) }}
+                    {% for error in form.meal_date.errors %}<div class="form-help" style="color:#FCA5A5;">{{ error }}</div>{% endfor %}
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="meal_slot">{{ form.meal_slot.label.text }}</label>
+                    {{ form.meal_slot(class="form-control", id="meal_slot", required=True) }}
+                    {% for error in form.meal_slot.errors %}<div class="form-help" style="color:#FCA5A5;">{{ error }}</div>{% endfor %}
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label" for="day_type">{{ form.day_type.label.text }}</label>
+                    {{ form.day_type(class="form-control", id="day_type", required=True) }}
+                    {% for error in form.day_type.errors %}<div class="form-help" style="color:#FCA5A5;">{{ error }}</div>{% endfor %}
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="expected_headcount">{{ form.expected_headcount.label.text }}</label>
+                    {{ form.expected_headcount(class="form-control", id="expected_headcount", min="1", max="100000", required=True) }}
+                    {% for error in form.expected_headcount.errors %}<div class="form-help" style="color:#FCA5A5;">{{ error }}</div>{% endfor %}
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="buffer_percent">{{ form.buffer_percent.label.text }}</label>
+                {{ form.buffer_percent(class="form-control", id="buffer_percent", min="0", max=settings.maximum_buffer_percent, step="0.1", required=True) }}
+                <div class="form-help">Default {{ settings.default_buffer_percent }}%; configured maximum {{ settings.maximum_buffer_percent }}%.</div>
+                {% for error in form.buffer_percent.errors %}<div class="form-help" style="color:#FCA5A5;">{{ error }}</div>{% endfor %}
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="notes">{{ form.notes.label.text }}</label>
+                {{ form.notes(class="form-control", id="notes", rows="3", maxlength="2000") }}
+            </div>
+            <div class="form-actions">{{ form.submit(class="btn btn-primary") }}</div>
+        </form>
+    </section>
+
+    <aside>
+        <div class="card">
+            <div class="card-title" style="margin-bottom:12px;"><i class="fa-solid fa-calculator" style="color:var(--secondary);"></i> How the estimate works</div>
+            <p style="color:var(--text-muted);">Recommended preparation = ceiling(expected headcount × (1 + buffer ÷ 100)).</p>
+            <p style="margin-top:10px;">Current default: <strong>{{ settings.default_buffer_percent }}%</strong></p>
+            <p style="margin-top:6px; color:var(--text-muted);">For 100 people at 5%, the system recommends 105 meals. This does not change inventory quantities or make a decision automatically.</p>
+        </div>
+        <div class="card">
+            <div class="card-title" style="margin-bottom:14px;"><i class="fa-solid fa-clock-rotate-left" style="color:var(--info);"></i> Historical evidence</div>
+            {% for insight in insights %}
+                <div class="glass-banner glass-banner-warning" style="margin-bottom:10px;">
+                    <strong>{{ insight.title }}</strong>
+                    <p style="margin-top:5px;">{{ insight.text }}</p>
+                    <small>Evidence: {{ insight.evidence_count }} of {{ insight.sample_size }} comparable completed meals.</small>
+                </div>
+            {% else %}
+                <p style="color:var(--text-muted);">No matching insight is shown until enough comparable meals have actual results recorded. Historical hints never alter this plan.</p>
+            {% endfor %}
+        </div>
+    </aside>
+</div>
+{% endblock %}

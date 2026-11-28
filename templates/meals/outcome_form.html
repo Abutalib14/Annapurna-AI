@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+
+{% block title %}Record Meal Outcome{% endblock %}
+{% block page_title %}Record Surplus Outcome{% endblock %}
+{% block page_subtitle %}{{ plan.meal_slot|capitalize }} · {{ plan.meal_date.strftime('%d %b %Y') }}{% if batch %} · expired donation batch{% endif %}{% endblock %}
+
+{% block content %}
+<div class="form-row" style="align-items:start;">
+    <section class="card">
+        <div class="card-header"><div class="card-title"><i class="fa-solid fa-recycle" style="color:var(--secondary);"></i> Outcome record</div></div>
+        {% if batch %}
+        <div class="glass-banner glass-banner-warning" style="margin-bottom:18px;">Batch status: {{ batch.status|replace('_', ' ')|capitalize }} · {{ batch.quantity }} meals. Only an expired, uncollected batch may be recorded here. Expiry is not the same as composting.</div>
+        {% else %}
+        <div class="glass-banner glass-banner-neutral" style="margin-bottom:18px;">Only unallocated surplus can be recorded. Successful donations are counted only after staff verify pickup.</div>
+        {% endif %}
+        <form method="POST">
+            {{ form.hidden_tag() }}
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label" for="quantity">{{ form.quantity.label.text }}</label>
+                    {{ form.quantity(class="form-control", min="1", max="100000", required=True) }}
+                    {% for error in form.quantity.errors %}<div class="form-help" style="color:#FCA5A5;">{{ error }}</div>{% endfor %}
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="outcome">{{ form.outcome.label.text }}</label>
+                    {{ form.outcome(class="form-control", required=True) }}
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="reason">{{ form.reason.label.text }}</label>
+                {{ form.reason(class="form-control", required=True) }}
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="notes">{{ form.notes.label.text }}</label>
+                {{ form.notes(class="form-control", rows="3", maxlength="2000") }}
+            </div>
+            <div class="form-actions">
+                {{ form.submit(class="btn btn-primary") }}
+                <a class="btn btn-outline" href="{{ url_for('meals.plan_detail', plan_id=plan.id) }}">Cancel</a>
+            </div>
+        </form>
+    </section>
+    <aside class="card">
+        <div class="card-title" style="margin-bottom:10px;">Outcome integrity</div>
+        <p style="color:var(--text-muted);">Donated meals are tracked only from a confirmed pickup. An expired batch can be recorded as expired, composted, internal consumption, or safety rejection, never as a successful donation.</p>
+    </aside>
+</div>
+{% endblock %}

@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+
+{% block title %}Review Feedback{% endblock %}
+{% block page_title %}Feedback review desk{% endblock %}
+{% block page_subtitle %}Follow up on user feedback, complaints, and reviews.{% endblock %}
+
+{% block extra_head %}
+<style>
+    .review-intro,
+    .review-card,
+    .review-empty {
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        background: var(--card-bg);
+        box-shadow: var(--shadow-sm);
+    }
+
+    .review-intro {
+        display: flex;
+        align-items: flex-start;
+        gap: 14px;
+        margin-bottom: 18px;
+        padding: 20px;
+    }
+
+    .review-intro i {
+        margin-top: 3px;
+        color: var(--primary);
+        font-size: 1.25rem;
+    }
+
+    .review-intro p {
+        margin: 0;
+        color: var(--text-muted);
+    }
+
+    .review-list {
+        display: grid;
+        gap: 14px;
+    }
+
+    .review-card {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(260px, .7fr);
+        gap: 22px;
+        padding: 20px;
+    }
+
+    .review-card h2 {
+        margin: 0 0 5px;
+        font-size: 1.1rem;
+        overflow-wrap: anywhere;
+    }
+
+    .review-card .feedback-entry-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 8px;
+    }
+
+    .review-meta {
+        color: var(--text-muted);
+        font-size: .84rem;
+    }
+
+    .review-message {
+        margin: 14px 0 0;
+        color: var(--text-dark);
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+    }
+
+    .review-form {
+        display: grid;
+        gap: 12px;
+        align-content: start;
+        padding-left: 18px;
+        border-left: 1px solid var(--border);
+    }
+
+    .review-form .form-group {
+        margin: 0;
+    }
+
+    .review-form textarea {
+        min-height: 90px;
+        resize: vertical;
+    }
+
+    .review-empty {
+        padding: 32px;
+        color: var(--text-muted);
+        text-align: center;
+    }
+
+    @media (max-width: 760px) {
+        .review-card {
+            grid-template-columns: 1fr;
+        }
+
+        .review-form {
+            padding: 16px 0 0;
+            border-left: 0;
+            border-top: 1px solid var(--border);
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="review-intro">
+    <i class="fa-solid fa-shield-heart" aria-hidden="true"></i>
+    <p>Review new concerns promptly. For an immediate food-safety risk, contact the responsible kitchen staff directly rather than relying on this queue.</p>
+</div>
+
+{% if entries %}
+<div class="review-list">
+    {% for entry in entries %}
+    {% set form = forms_by_id[entry.id] %}
+    <article class="review-card">
+        <div>
+            <div class="feedback-entry-head">
+                <div>
+                    <h2>{{ entry.subject }}</h2>
+                    <div class="review-meta">
+                        {{ entry.kind|replace('_', ' ')|title }}
+                        · {{ entry.submitted_by.username }}
+                        · {{ entry.created_at.strftime('%d %b %Y, %H:%M') }}
+                        {% if entry.rating %} · Rating {{ entry.rating }}/5{% endif %}
+                    </div>
+                </div>
+                <span class="badge {% if entry.status == 'resolved' %}badge-success{% elif entry.status == 'in_review' %}badge-warning{% else %}badge-info{% endif %}">
+                    {{ entry.status|replace('_', ' ')|title }}
+                </span>
+            </div>
+            <p class="review-message">{{ entry.message }}</p>
+        </div>
+        <form method="POST" action="{{ url_for('feedback.update_review', entry_id=entry.id) }}" class="review-form">
+            {{ form.hidden_tag() }}
+            <div class="form-group">
+                {{ form.status.label(class="form-label") }}
+                {{ form.status(class="form-control") }}
+            </div>
+            <div class="form-group">
+                {{ form.staff_response.label(class="form-label") }}
+                {{ form.staff_response(class="form-control", rows="3", maxlength="2000", placeholder="Optional update visible to the person who sent this.") }}
+            </div>
+            {{ form.submit(class="btn btn-primary") }}
+        </form>
+    </article>
+    {% endfor %}
+</div>
+{% else %}
+<div class="review-empty">
+    <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+    <p style="margin-top:10px;">You’re all caught up. New messages will appear here.</p>
+</div>
+{% endif %}
+{% endblock %}

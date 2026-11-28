@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+
+{% block title %}Review Meal Plan{% endblock %}
+{% block page_title %}Review Before Saving{% endblock %}
+{% block page_subtitle %}Check the calculated recommendation and historical evidence before the plan is finalized.{% endblock %}
+
+{% block content %}
+<div class="form-row" style="align-items:start;">
+    <section class="card">
+        <div class="card-header"><div class="card-title"><i class="fa-solid fa-clipboard-check" style="color:var(--primary);"></i> Proposed preparation</div></div>
+        <div class="stats-grid">
+            <div class="stat-card"><div class="stat-info"><div class="stat-value">{{ recommendation }}</div><div class="stat-label">Recommended meals</div></div></div>
+            <div class="stat-card"><div class="stat-info"><div class="stat-value">{{ form.expected_headcount.data }}</div><div class="stat-label">Expected headcount</div></div></div>
+            <div class="stat-card"><div class="stat-info"><div class="stat-value">{{ form.buffer_percent.data }}%</div><div class="stat-label">Safety buffer</div></div></div>
+        </div>
+        <p>{{ form.meal_date.data.strftime('%d %b %Y') }} · {{ form.meal_slot.data|capitalize }} · {{ form.day_type.data|replace('_', ' ')|capitalize }}</p>
+        <p class="form-help" style="margin-top:8px;">Recommendation = ceil({{ form.expected_headcount.data }} × (1 + {{ form.buffer_percent.data }} ÷ 100)). The system will save this as both the initial recommendation and the initial approved amount. Future overrides preserve the original.</p>
+        {% if form.notes.data %}<div class="glass-banner glass-banner-neutral" style="margin-top:16px;">{{ form.notes.data }}</div>{% endif %}
+        <form method="POST" action="{{ url_for('meals.create_plan') }}" style="margin-top:20px;">
+            {{ form.csrf_token }}
+            <input type="hidden" name="meal_date" value="{{ form.meal_date.data.isoformat() }}">
+            <input type="hidden" name="meal_slot" value="{{ form.meal_slot.data }}">
+            <input type="hidden" name="day_type" value="{{ form.day_type.data }}">
+            <input type="hidden" name="expected_headcount" value="{{ form.expected_headcount.data }}">
+            <input type="hidden" name="buffer_percent" value="{{ form.buffer_percent.data }}">
+            <input type="hidden" name="notes" value="{{ form.notes.data or '' }}">
+            <div class="form-actions">
+                <button class="btn btn-primary" type="submit" name="confirm_plan" value="1">Confirm and save plan</button>
+                <a class="btn btn-outline" href="{{ url_for('meals.create_plan') }}">Edit plan</a>
+            </div>
+        </form>
+    </section>
+    <aside class="card">
+        <div class="card-title" style="margin-bottom:14px;"><i class="fa-solid fa-clock-rotate-left" style="color:var(--warning);"></i> Historical evidence</div>
+        {% for insight in insights %}
+            <div class="glass-banner glass-banner-warning" style="margin-bottom:10px;">
+                <strong>{{ insight.title }}</strong>
+                <p style="margin:5px 0;">{{ insight.text }}</p>
+                <small>{{ insight.evidence_count }} events among {{ insight.sample_size }} comparable completed meals.</small>
+            </div>
+        {% else %}
+            <p style="color:var(--text-muted);">No recommendation: there are not enough comparable completed meal records. Historical data never changes your quantity automatically.</p>
+        {% endfor %}
+    </aside>
+</div>
+{% endblock %}
